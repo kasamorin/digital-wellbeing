@@ -83,9 +83,10 @@ jobs:
               # makepkg refuses to run as root. Deps are already installed, so
               # use --nodeps (no --syncdeps, which would require root).
               su builder -c "cd /work/pkg && makepkg --nodeps --noconfirm --clean"
+              cp /work/pkg/*.pkg.tar.zst /work/
+              sha256sum /work/*.pkg.tar.zst > /work/archpkg.sha256
+              chmod a+r /work/*.pkg.tar.zst /work/archpkg.sha256
             '
-          cp pkg/*.pkg.tar.zst .
-          sha256sum *.pkg.tar.zst > archpkg.sha256
 
       - uses: actions/upload-artifact@v4
         with:
