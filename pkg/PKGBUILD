@@ -11,7 +11,8 @@ _pkgver=1.1.0
 pkgver=$_pkgver
 pkgrel=1
 pkgdesc="番茄工作法休息提醒，Qt6 全屏覆盖窗口"
-arch=('x86_64' 'aarch64')
+# Built from source, so usable on any Arch architecture (x86_64, ARM, etc.).
+arch=('any')
 url="https://github.com/kasamorin/digital-wellbeing"
 license=('GPL3')
 depends=('json-c' 'qt6-base' 'libnotify')

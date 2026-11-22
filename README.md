@@ -34,13 +34,13 @@ KISS 原则：不检测空闲、不锁屏、不轰炸通知、不提供 CLI 状�
 
 ### Arch Linux（pacman 包）
 
-每个 [Release](https://github.com/kasamorin/digital-wellbeing/releases) 都提供 `x86_64` 和 `aarch64` 的 `.pkg.tar.zst`，下载后用 pacman 安装：
+每个 [Release](https://github.com/kasamorin/digital-wellbeing/releases) 提供 x86_64 的 `.pkg.tar.zst`，下载后用 pacman 安装：
 
 ```bash
-sudo pacman -U digital-wellbeing-*-x86_64.pkg.tar.zst
+sudo pacman -U digital-wellbeing-*.pkg.tar.zst
 ```
 
-也可以从仓库里的 `pkg/PKGBUILD` 自行构建（适用于任何 Arch 架构）：
+其他架构可从仓库里的 `pkg/PKGBUILD` 自行构建（`arch=('any')`，适用于任何 Arch 架构）：
 
 ```bash
 cd pkg && makepkg -si

@@ -57,50 +57,42 @@ jobs:
             *.sha256
 
   archpkg:
-    name: Arch package ${{ matrix.arch }}
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          # Official archlinux image is x86_64-only; aarch64 uses the actively
-          # maintained Arch Linux ARM image natively on the arm runner.
-          - runner: ubuntu-24.04
-            arch: x86_64
-            image: archlinux:base-devel
-          - runner: ubuntu-24.04-arm
-            arch: aarch64
-            image: menci/archlinuxarm:base-devel
+    # Arch Linux upstream only ships x86_64; aarch64 users get the generic
+    # tarball from the `build` job instead.
+    name: Arch package (x86_64)
+    runs-on: ubuntu-24.04
 
     steps:
-      # Checkout on the host, so no JS action needs Node inside the minimal
-      # Arch image. Only pacman/makepkg run in the container.
+      # Checkout on the host (proven to work), then build inside the Arch
+      # container. Only pacman/makepkg run in the container.
       - uses: actions/checkout@v4
 
       - name: Build package in Arch container
         run: |
           docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work \
-            ${{ matrix.image }} bash -c '
+            archlinux:base-devel bash -c '
               set -e
               # Arch images strip the local signing key; init the keyring first.
               pacman-key --init
               pacman-key --populate
-              pacman -Syu --noconfirm --needed curl ca-certificates json-c qt6-base gettext
-              # makepkg refuses to run as root; deps were installed above, so
-              # do not pass --syncdeps (that would need root again).
+              # libnotify is a runtime dep in PKGBUILD; makepkg checks it even
+              # with --nodeps skipped, so install every declared dep here.
+              pacman -Syu --noconfirm --needed curl ca-certificates json-c qt6-base gettext libnotify
               useradd -m builder
               chown -R builder:builder /work
-              su builder -c "cd /work/pkg && makepkg --noconfirm --clean"
+              # makepkg refuses to run as root. Deps are already installed, so
+              # use --nodeps (no --syncdeps, which would require root).
+              su builder -c "cd /work/pkg && makepkg --nodeps --noconfirm --clean"
             '
           cp pkg/*.pkg.tar.zst .
-          sha256sum *.pkg.tar.zst > archpkg-${{ matrix.arch }}.sha256
+          sha256sum *.pkg.tar.zst > archpkg.sha256
 
       - uses: actions/upload-artifact@v4
         with:
-          name: archpkg-${{ matrix.arch }}
+          name: archpkg-x86_64
           path: |
             *.pkg.tar.zst
-            archpkg-${{ matrix.arch }}.sha256
+            archpkg.sha256
 
   release:
     name: Publish release

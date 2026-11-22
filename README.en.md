@@ -35,14 +35,14 @@ KISS principle: no idle detection, no lock screen, no notification spam, no CLI 
 ### Arch Linux (pacman package)
 
 Every [Release](https://github.com/kasamorin/digital-wellbeing/releases) ships
-`.pkg.tar.zst` packages for `x86_64` and `aarch64`. Download yours and install
-with pacman:
+an x86_64 `.pkg.tar.zst`. Download it and install with pacman:
 
 ```bash
-sudo pacman -U digital-wellbeing-*-x86_64.pkg.tar.zst
+sudo pacman -U digital-wellbeing-*.pkg.tar.zst
 ```
 
-Or build from the bundled `pkg/PKGBUILD` (works on any Arch architecture):
+Other architectures can build from the bundled `pkg/PKGBUILD` (`arch=('any')`,
+works on any Arch architecture):
 
 ```bash
 cd pkg && makepkg -si
