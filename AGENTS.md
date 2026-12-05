@@ -1,8 +1,8 @@
 # AGENTS.md
 
 This file provides guidance to AI coding agents working on this repository.
-The `go-rewrite` branch is a Go + MyGo rewrite; the old C/C++ implementation is
-kept only on the `main` branch.
+`main` is the Go + MyGo implementation; the old C/C++ version is preserved only
+in the `v1.x` tags and Git history.
 
 ## KISS, as defined by the maintainer
 
@@ -27,8 +27,9 @@ kept only on the `main` branch.
   generated gettext `.mo` files.
 - Do not submit to AUR. Other distributions are not officially packaged;
   users may build from the generic tarball or from source.
-- Releases are built by GitHub Actions from `v*` tags. Do not install Docker
-  locally or try to reproduce packaging with local containers.
+- Releases are built by GitHub Actions from `v*` tags. Current stable line is
+  `v2.x`; the version in `mygo.json` must match the ebuild filename and the
+  tag. Do not install Docker locally or reproduce packaging in containers.
 - Gentoo support means an in-tree ebuild, not merely a generic tarball.
   Nix packaging is explicitly out of scope: users package it themselves.
 - When editing documentation, rewrite the whole file. Do not make incremental
@@ -126,10 +127,12 @@ with `go tool mygo i18n check .`.
 
 ### Packaging
 
+- Current version: `2.0.0` (`mygo.json` and the ebuild filename must agree).
 - `mygo.json`: app metadata and Linux formats (`deb`, `rpm`, `pkgbuild`; the
   generic tarball is always written by MyGo).
 - `.github/workflows/release.yml`: dual-arch build plus a vendor tarball job;
-  publishes all artifacts on `v*` tags.
+  publishes all artifacts on `v*` tags, including `install.sh` and the icons
+  referenced by the generated `PKGBUILD`.
 - `gentoo/app-misc/digital-wellbeing/*.ebuild`: `go-module.eclass`, offline
   vendor tarball, GTK3 runtime dependency.
 - `digital-wellbeing.desktop` and `resources/icon.png`: desktop entry and icon.

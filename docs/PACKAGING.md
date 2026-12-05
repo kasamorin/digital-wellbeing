@@ -1,28 +1,29 @@
 # 打包与发布说明
 
 本文说明 Go/MyGo 版本的产物名称、如何校验，以及各发行版怎么接入。
-发布流水线定义在 `.github/workflows/release.yml`，推送 `v*` tag 时触发。
+当前稳定版本为 **2.0.0**，发布流水线定义在 `.github/workflows/release.yml`，
+推送 `v*` tag 时触发。
 
 ## 一次 Release 会产出什么
 
 `mygo build` 对每个平台生成：
 
-| 产物 | 文件名示例（1.2.0 / x86_64） | 说明 |
+| 产物 | 文件名示例（2.0.0 / x86_64） | 说明 |
 |------|------------------------------|------|
-| 通用压缩包 | `digital-wellbeing-1.2.0-linux-amd64.tar.gz` | 跨发行版便携包 |
+| 通用压缩包 | `digital-wellbeing-2.0.0-linux-amd64.tar.gz` | 跨发行版便携包 |
 | 配套安装脚本 | `install.sh` | **不在 tarball 内**，由 Release 单独提供 |
-| Debian 包 | `digital-wellbeing_1.2.0_amd64.deb` | Debian / Ubuntu |
-| RPM 包 | `digital-wellbeing-1.2.0-1.x86_64.rpm` | Fedora / RHEL 系 |
+| Debian 包 | `digital-wellbeing_2.0.0_amd64.deb` | Debian / Ubuntu |
+| RPM 包 | `digital-wellbeing-2.0.0-1.x86_64.rpm` | Fedora / RHEL 系 |
 | PKGBUILD | `PKGBUILD-x86_64` | Arch Linux 用 `makepkg -si` 构建安装包 |
 | 图标 | `digital-wellbeing-256x256.png`、`digital-wellbeing-512x512.png` | PKGBUILD 的 `source` 所需 |
 
-aarch64 对应的是 `digital-wellbeing-1.2.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch64`。
+aarch64 对应的是 `digital-wellbeing-2.0.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch64`。
 输出目录为 `build/linux-amd64/` 或 `build/linux-arm64/`。工作流把产物拷到仓库根目录，
 逐个生成 `.sha256`，再以 `build-x86_64` / `build-aarch64` artifact 上传。
 `install.sh` 和两张图标与架构无关，只在 x86_64 job 上传一次。
 
 `vendor` job 单独执行 `go mod vendor`，把目录打成 `${P}-vendor.tar.xz`
-（`P=digital-wellbeing-<version>`），供 Gentoo ebuild 离线构建。
+（`P=digital-wellbeing-2.0.0`），供 Gentoo ebuild 离线构建。
 
 `release` job 合并所有 artifact 后用 `softprops/action-gh-release` 发布，
 `permissions.contents: write` 是必需的。
@@ -48,7 +49,7 @@ go tool mygo build -platform linux/amd64
 ```bash
 cd build/linux-amd64
 makepkg -si
-# 或只生成 digital-wellbeing-1.2.0-1-x86_64.pkg.tar.zst：makepkg
+# 或只生成 digital-wellbeing-2.0.0-1-x86_64.pkg.tar.zst：makepkg
 ```
 
 ## 校验
@@ -56,7 +57,7 @@ makepkg -si
 每个资产都有同名 `.sha256`：
 
 ```bash
-sha256sum -c digital-wellbeing-1.2.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.0.0-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
 ```
 

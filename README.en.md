@@ -7,7 +7,9 @@
 
 A lightweight pomodoro-style break reminder built with **Go + MyGo** native UI (GTK3, no WebView).
 
-> **Note:** This project is entirely developed by AI. The `go-rewrite` branch is the Go rewrite and has no official release yet.
+> **Note:** This project is entirely developed by AI. `main` holds the Go + MyGo
+> implementation, currently released as **v2.0.0**. The old C/C++ version is
+> preserved in the `v1.x` tags and Git history.
 
 ## How it works
 
@@ -39,16 +41,16 @@ usage stays simple to install, easy to understand, and explicit when something f
 
 | Arch | Tarball |
 |------|---------|
-| x86_64 | `digital-wellbeing-1.2.0-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-1.2.0-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.0.0-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.0.0-linux-arm64.tar.gz` |
 
 **`install.sh` is a separate companion asset in the Release, not a file inside the
 tarball.** Download the matching `.tar.gz` and `install.sh` into the same directory:
 
 ```bash
-sha256sum -c digital-wellbeing-1.2.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.0.0-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-1.2.0-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.0.0-linux-amd64.tar.gz
 ```
 
 If `install.sh` and the tarball are in the same directory, plain `sh install.sh`
@@ -60,13 +62,13 @@ Use `sh install.sh --uninstall` to remove it.
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_1.2.0_amd64.deb
+sudo apt install ./digital-wellbeing_2.0.0_amd64.deb
 ```
 
 ### Fedora / RHEL-like
 
 ```bash
-sudo dnf install ./digital-wellbeing-1.2.0-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.0.0-1.x86_64.rpm
 ```
 
 ### Arch Linux
@@ -79,7 +81,7 @@ tarball and the two icons it references. Build and install from that directory:
 cd build/linux-amd64
 makepkg -si
 # package only: makepkg
-# result: digital-wellbeing-1.2.0-1-x86_64.pkg.tar.zst
+# result: digital-wellbeing-2.0.0-1-x86_64.pkg.tar.zst
 ```
 
 When installing from a Release, download `PKGBUILD-x86_64` / `PKGBUILD-aarch64`,
@@ -89,7 +91,7 @@ then run `makepkg -si`. `makepkg -s` installs the `gtk3` dependency if needed.
 
 ### Gentoo
 
-An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-1.2.0.ebuild`.
+An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.0.0.ebuild`.
 Copy it into a local overlay; Portage fetches the vendor tarball from the release:
 
 ```bash

@@ -7,7 +7,8 @@
 
 一个轻量级的番茄工作法休息提醒工具，使用 **Go + MyGo** 原生 UI（GTK3，无 WebView）。
 
-> **注意：** 本项目完全由 AI 开发。当前 `go-rewrite` 分支是 Go 重写版，尚未发布正式 Release。
+> **注意：** 本项目完全由 AI 开发。`main` 分支是 Go + MyGo 版本，当前稳定版为 **v2.0.0**；
+> 旧 C/C++ 实现保留在 `v1.x` tag 与 Git 历史中。
 
 ## 工作原理
 
@@ -37,16 +38,16 @@ KISS 原则：开发上保持模块清晰、标准化、易维护；使用上安
 
 | 架构 | 压缩包 |
 |------|--------|
-| x86_64 | `digital-wellbeing-1.2.0-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-1.2.0-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.0.0-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.0.0-linux-arm64.tar.gz` |
 
 **`install.sh` 是 Release 中单独提供的配套脚本，不在压缩包内部。** 请把对应架构的
 `.tar.gz` 和 `install.sh` 下载到同一目录，然后：
 
 ```bash
-sha256sum -c digital-wellbeing-1.2.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.0.0-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-1.2.0-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.0.0-linux-amd64.tar.gz
 ```
 
 如果 `install.sh` 和压缩包在同一目录，直接 `sh install.sh` 也会自动识别当前机器架构。
@@ -56,13 +57,13 @@ sh install.sh ./digital-wellbeing-1.2.0-linux-amd64.tar.gz
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_1.2.0_amd64.deb
+sudo apt install ./digital-wellbeing_2.0.0_amd64.deb
 ```
 
 ### Fedora / RHEL 系
 
 ```bash
-sudo dnf install ./digital-wellbeing-1.2.0-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.0.0-1.x86_64.rpm
 ```
 
 ### Arch Linux
@@ -75,7 +76,7 @@ MyGo 不会直接产出 `.pkg.tar.zst`，而是产出 `PKGBUILD`。本地构建�
 cd build/linux-amd64
 makepkg -si
 # 只打包不安装：makepkg
-# 产物：digital-wellbeing-1.2.0-1-x86_64.pkg.tar.zst
+# 产物：digital-wellbeing-2.0.0-1-x86_64.pkg.tar.zst
 ```
 
 从 Release 安装时，下载 `PKGBUILD-x86_64` / `PKGBUILD-aarch64`、同架构 tarball，
@@ -84,7 +85,7 @@ makepkg -si
 
 ### Gentoo
 
-仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-1.2.0.ebuild`。
+仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.0.0.ebuild`。
 把它放进本地 overlay，再让 Portage 从 Release 自动获取 vendor tarball：
 
 ```bash
