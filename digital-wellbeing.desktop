@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Digital Wellbeing
+GenericName=Break Reminder
+Comment=Pomodoro-style break reminder with a fullscreen countdown
+Comment[zh_CN]=番茄工作法休息提醒，全屏倒计时
+Exec=digital-wellbeing
+Icon=digital-wellbeing
+Terminal=false
+Categories=Utility;
+Keywords=pomodoro;break;reminder;
+StartupNotify=false

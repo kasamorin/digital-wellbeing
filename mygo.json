@@ -1,0 +1,20 @@
+{
+  "name": "Digital Wellbeing",
+  "identifier": "dev.kasamorin.digital-wellbeing",
+  "version": "1.2.0",
+  "copyright": "© 2026 kasamorin",
+  "license": "GPL-3.0-only",
+  "out": "build",
+
+  "i18n": {
+    "dir": "locales",
+    "source": "en"
+  },
+
+  "linux": {
+    "comment": "番茄工作法休息提醒，原生 UI（仅 GTK3，无 WebKit）",
+    "webview": false,
+    "command": ["digital-wellbeing"],
+    "formats": ["deb", "rpm", "pkgbuild"]
+  }
+}

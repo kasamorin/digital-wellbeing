@@ -1,3 +1,5 @@
+# Release workflow — 打 v* tag 时构建多架构产物并发布。
+# MyGo 一次产出 deb/rpm/PKGBUILD/通用 tarball；Gentoo 另外需要 vendor tarball。
 name: Release
 
 on:
@@ -18,86 +20,86 @@ jobs:
         include:
           - runner: ubuntu-24.04
             arch: x86_64
+            platform: linux/amd64
           - runner: ubuntu-24.04-arm
             arch: aarch64
+            platform: linux/arm64
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install GTK3
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            gcc-14 g++-14 make pkg-config libjson-c-dev qt6-base-dev gettext
+          sudo apt-get install -y --no-install-recommends libgtk-3-0
 
-      - name: Build
-        run: make clean && make CC=gcc-14 CXX=g++-14
+      - name: Build with MyGo
+        env:
+          CGO_ENABLED: '0' # MyGo 原生 UI 用 purego dlopen，不需要 cgo
+        run: go tool mygo build -platform ${{ matrix.platform }}
 
-      - name: Compile translations
-        run: make mo
-
-      - name: Package
+      - name: Collect artifacts
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          STAGE="digital-wellbeing-${TAG}-${{ matrix.arch }}"
-          mkdir -p "$STAGE/bin" "$STAGE/share/locale"
-          install -Dm755 digital-wellbeing "$STAGE/bin/digital-wellbeing"
-          for lang in $(cat po/LINGUAS); do
-            install -Dm644 "build/locale/$lang/LC_MESSAGES/digital-wellbeing.mo" \
-              "$STAGE/share/locale/$lang/LC_MESSAGES/digital-wellbeing.mo"
+          # mygo build 输出到 build/<os>-<arch>/；只上传可移植的资产。
+          DIR="build/linux-${{ matrix.arch == 'x86_64' && 'amd64' || 'arm64' }}"
+          cp "$DIR"/*.tar.gz "$DIR"/*.deb "$DIR"/*.rpm . 2>/dev/null || true
+          if [ -f "$DIR/PKGBUILD" ]; then
+            cp "$DIR/PKGBUILD" "PKGBUILD-${{ matrix.arch }}"
+          fi
+          # 校验和：每个资产单独一份，避免同名冲突。
+          for f in *.tar.gz *.deb *.rpm; do
+            [ -f "$f" ] && sha256sum "$f" > "$f.sha256"
           done
-          tar -czf "${STAGE}.tar.gz" "$STAGE"
-          sha256sum "${STAGE}.tar.gz" > "${STAGE}.tar.gz.sha256"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: binary-${{ matrix.arch }}
+          name: build-${{ matrix.arch }}
           path: |
             *.tar.gz
-            *.sha256
+            *.tar.gz.sha256
+            *.deb
+            *.deb.sha256
+            *.rpm
+            *.rpm.sha256
+            PKGBUILD-*
 
-  archpkg:
-    # Arch Linux upstream only ships x86_64; aarch64 users get the generic
-    # tarball from the `build` job instead.
-    name: Arch package (x86_64)
+  vendor:
+    name: Gentoo vendor tarball
     runs-on: ubuntu-24.04
-
     steps:
-      # Checkout on the host (proven to work), then build inside the Arch
-      # container. Only pacman/makepkg run in the container.
       - uses: actions/checkout@v4
 
-      - name: Build package in Arch container
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Create vendor tarball
         run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work \
-            archlinux:base-devel bash -c '
-              set -e
-              # Arch images strip the local signing key; init the keyring first.
-              pacman-key --init
-              pacman-key --populate
-              # libnotify is a runtime dep in PKGBUILD; makepkg checks it even
-              # with --nodeps skipped, so install every declared dep here.
-              pacman -Syu --noconfirm --needed curl ca-certificates json-c qt6-base gettext libnotify
-              useradd -m builder
-              chown -R builder:builder /work
-              # makepkg refuses to run as root. Deps are already installed, so
-              # use --nodeps (no --syncdeps, which would require root).
-              su builder -c "cd /work/pkg && makepkg --nodeps --noconfirm --clean"
-              cp /work/pkg/*.pkg.tar.zst /work/
-              sha256sum /work/*.pkg.tar.zst > /work/archpkg.sha256
-              chmod a+r /work/*.pkg.tar.zst /work/archpkg.sha256
-            '
+          go mod vendor
+          VERSION="${GITHUB_REF_NAME#v}"
+          SRC="digital-wellbeing-${VERSION}"
+          # Gentoo go-module.eclass 约定：vendor 目录在源码根目录，
+          # tarball 解压后与源码树合并。
+          tar --create --owner root --group root --auto-compress \
+            --file "${SRC}-vendor.tar.xz" vendor
+          sha256sum "${SRC}-vendor.tar.xz" > "${SRC}-vendor.tar.xz.sha256"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: archpkg-x86_64
+          name: gentoo-vendor
           path: |
-            *.pkg.tar.zst
-            archpkg.sha256
+            *.tar.xz
+            *.tar.xz.sha256
 
   release:
     name: Publish release
-    needs: [build, archpkg]
+    needs: [build, vendor]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4

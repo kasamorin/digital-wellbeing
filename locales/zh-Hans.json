@@ -1,0 +1,9 @@
+{
+  "@@locale": "zh-Hans",
+
+  "takeABreak": "该休息一下了",
+  "skipBreak": "跳过休息",
+  "pressEscToSkip": "按 Esc 跳过",
+  "fiveMinutesUntilBreak": "还有 5 分钟到休息时间",
+  "quit": "退出"
+}

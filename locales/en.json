@@ -1,0 +1,28 @@
+{
+  "@@locale": "en",
+
+  "takeABreak": "Take a break",
+  "@takeABreak": {
+    "description": "Heading of the fullscreen break overlay."
+  },
+
+  "skipBreak": "Skip Break",
+  "@skipBreak": {
+    "description": "Button that dismisses the break overlay early."
+  },
+
+  "pressEscToSkip": "Press Esc to skip",
+  "@pressEscToSkip": {
+    "description": "Hint shown below the skip button."
+  },
+
+  "fiveMinutesUntilBreak": "5 minutes until break time",
+  "@fiveMinutesUntilBreak": {
+    "description": "Body of the desktop notification sent five minutes before the break."
+  },
+
+  "quit": "Quit",
+  "@quit": {
+    "description": "Tray menu item that ends the break reminder."
+  }
+}

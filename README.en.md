@@ -5,118 +5,111 @@
 [![Release](https://img.shields.io/github/v/release/kasamorin/digital-wellbeing)](https://github.com/kasamorin/digital-wellbeing/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](COPYING)
 
-A lightweight pomodoro-style break reminder for Linux (KDE Plasma / Qt6).
+A lightweight pomodoro-style break reminder built with **Go + MyGo** native UI (GTK3, no WebView).
 
-> **Note:** This project is entirely developed by AI (Claude Code).
+> **Note:** This project is entirely developed by AI. The `go-rewrite` branch is the Go rewrite and has no official release yet.
 
 ## How it works
 
-- **Work timer** (default 25 minutes) — focus session
-- **Pre-notification** at 5 minutes remaining via desktop notification
-- **Qt6 fullscreen break overlay** when work time ends
-  - Large countdown timer (MM:SS)
-  - "Skip Break" button and Ctrl+Q shortcut
-  - Semi-transparent dark background, stays on top
-- Cycle repeats until stopped (SIGTERM/SIGINT)
+- **Work timer** (default 25 minutes) — no window during focus time
+- **Pre-notification** via D-Bus desktop notifications with 5 minutes left
+- **Fullscreen break overlay** when work time ends
+  - Large countdown (MM:SS) computed from a deadline, so it never drifts
+  - "Skip Break" button and Esc shortcut; skipping only hides the overlay
+  - Always on top and excluded from the taskbar (topmost works on X11; Wayland decides)
+- Repeats until you quit from the tray or send SIGTERM/SIGINT
+- Single instance: a second launch exits immediately
+- Writes an XDG autostart entry on first run, then respects the user's choice
 
-KISS principle: no idle detection, no lock screen, no notification spam, no CLI status queries — just work/break cycles and a fullscreen overlay.
+KISS principle: no idle detection, no screen lock, no notification spam, no CLI status queries — just work/break cycles and a fullscreen overlay.
 
 ## Requirements
 
-- **Arch Linux** (or any Linux with the dependencies below)
-- `gcc` (14+, for `-std=gnu23`) + `make` — build
-- `json-c` — config parsing
-- `qt6-base` — break window GUI
-- `libnotify` — provides `notify-send` for desktop notifications
-- `gettext` — build-time only (msgfmt for .po → .mo)
+- **Runtime**: a Linux desktop with GTK3 (`libgtk-3-0` / `gtk3`) and D-Bus notifications
+- **Build from source**: Go 1.27.3 or newer
+- No cgo, Qt6, json-c, gettext or libnotify needed: MyGo loads GTK3 via purego and
+  talks to `org.freedesktop.Notifications` over D-Bus.
 
 ## Installation
 
-### Arch Linux (pacman package)
+### Release tarball (works across distributions)
 
-Every [Release](https://github.com/kasamorin/digital-wellbeing/releases) ships
-an x86_64 `.pkg.tar.zst`. Download it and install with pacman:
-
-```bash
-sudo pacman -U digital-wellbeing-*.pkg.tar.zst
-```
-
-Other architectures can build from the bundled `pkg/PKGBUILD` (`arch=('any')`,
-works on any Arch architecture):
+[Releases](https://github.com/kasamorin/digital-wellbeing/releases) ship x86_64 and
+aarch64 tarballs named `<slug>-1.2.0-linux-<arch>.tar.gz`, with an `install.sh` that
+installs into `~/.local`:
 
 ```bash
-cd pkg && makepkg -si
+sha256sum -c digital-wellbeing-1.2.0-linux-x86_64.tar.gz.sha256
+tar -xzf digital-wellbeing-1.2.0-linux-x86_64.tar.gz
+./install.sh
 ```
 
-### Prebuilt binary (generic tarball)
-
-Generic tarballs for `x86_64` and `aarch64` are also on
-[Releases](https://github.com/kasamorin/digital-wellbeing/releases) for
-non-Arch distributions. Verify with the `.sha256` file, then extract into
-`~/.local`:
+### Debian / Ubuntu
 
 ```bash
-sha256sum -c digital-wellbeing-*.tar.gz.sha256
-tar -xzf digital-wellbeing-*.tar.gz -C ~/.local --strip-components=1
+sudo apt install ./digital-wellbeing_1.2.0_amd64.deb
 ```
 
-This places the binary at `~/.local/bin/digital-wellbeing` and translations
-under `~/.local/share/locale/`.
-
-### From source
+### Fedora / RHEL-like
 
 ```bash
-make
-make install
+sudo dnf install ./digital-wellbeing-1.2.0-1.x86_64.rpm
 ```
 
-This installs the binary to `~/.local/bin/digital-wellbeing`.
+### Arch Linux
 
-### systemd user service
-
-To start on login:
+Releases also include a MyGo-generated `PKGBUILD-x86_64` / `PKGBUILD-aarch64` that
+points at the matching tarball. Rename it before building:
 
 ```bash
-./digital-wellbeing install    # writes the systemd user unit file
-systemctl --user enable digital-wellbeing
-systemctl --user start digital-wellbeing
+cp PKGBUILD-x86_64 PKGBUILD
+makepkg -si
 ```
 
-Note: `./digital-wellbeing install` only writes the service file and prints instructions. Enable/start is done manually via systemctl.
+### Gentoo
+
+An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-1.2.0.ebuild`.
+Copy it into a local overlay; Portage fetches the vendor tarball from the release:
+
+```bash
+mkdir -p /var/db/repos/local/app-misc/digital-wellbeing
+cp gentoo/app-misc/digital-wellbeing/*.ebuild /var/db/repos/local/app-misc/digital-wellbeing/
+emerge --ask app-misc/digital-wellbeing
+```
+
+The ebuild is keyworded `~amd64 ~arm64`. Its only runtime dependency is
+`x11-libs/gtk+:3`; Go dependencies are supplied offline by `${P}-vendor.tar.xz`.
+
+No official packages are provided for other distributions (Nix, Alpine, openSUSE,
+etc.); use the generic tarball or build from source.
+
+### Build from source
+
+```bash
+# Just the executable
+go build -o digital-wellbeing .
+
+# Full set: tarball + deb + rpm + PKGBUILD under build/linux-<arch>/
+go tool mygo build -platform linux/amd64
+```
+
+MyGo cross-compiles without cgo, so an aarch64 package can be built on x86_64.
 
 ## Usage
 
 ```bash
-digital-wellbeing              # foreground — shows logs on stderr
-digital-wellbeing --daemon     # background — fork and detach
-digital-wellbeing install      # install systemd user service file
-digital-wellbeing --help       # show usage
+digital-wellbeing              # normal run; logs go to stderr
+digital-wellbeing --help       # print help
+digital-wellbeing --daemon     # legacy, ignored (always foreground)
 ```
 
-In foreground mode, cycle transitions are logged to stderr with timestamps:
-
-```
-[14:30:00] Starting digital-wellbeing — 25 min work, 5 min break
-[14:30:00] Work period started — 25 minutes
-[14:52:00] Break period started — 5 minutes
-[14:55:00] Break completed, starting new work period
-```
-
-## Directory layout
-
-| Path | Purpose |
-|------|---------|
-| `/usr/bin/digital-wellbeing` | Binary (PKGBUILD install) |
-| `/usr/share/locale/*/LC_MESSAGES/digital-wellbeing.mo` | gettext translations |
-| `~/.config/digital-wellbeing/config.json` | User config |
-| `~/.config/systemd/user/digital-wellbeing.service` | systemd user unit |
-
-If you install to `~/.local/bin/` instead (e.g. `make install`), edit the
-service file's `ExecStart=` line accordingly.
+Use "Quit" in the tray menu to stop the loop. A systemd user unit is no longer
+required: the app enables XDG autostart itself. If you prefer systemd, write a
+user unit with `ExecStart=` pointing at the installed binary.
 
 ## Configuration
 
-`~/.config/digital-wellbeing/config.json` (auto-generated on first run):
+`~/.config/digital-wellbeing/config.json` (honours `XDG_CONFIG_HOME`, created on first run):
 
 ```json
 {
@@ -130,58 +123,45 @@ service file's `ExecStart=` line accordingly.
 | `workMinutes` | 25 | 1–1440 |
 | `breakMinutes` | 5 | 1–1440 |
 
-Out-of-range values fall back to the defaults.
+A missing, malformed or out-of-range config falls back to defaults instead of
+blocking startup.
 
 ## Internationalization (i18n)
 
-gettext-based translations. Supported languages:
-
-- English (`en`) — default / fallback
-- Chinese Simplified (`zh_CN`)
-
-The locale is detected from the `LANG` environment variable:
+MyGo's ARB-style catalogs live in `locales/`: `en.json` is the source language and
+`zh-Hans.json` is the Simplified Chinese localization. The language follows the
+system locale. After changing messages run:
 
 ```bash
-LANG=zh_CN.UTF-8 ./digital-wellbeing          # Chinese UI and messages
-LANG=en_US.UTF-8 ./digital-wellbeing          # English
+go tool mygo i18n check .   # validate catalogs
+go tool mygo generate .     # regenerate locales/catalog_gen.go
 ```
 
-Translations are looked up in `~/.local/share/locale` first, falling back to
-`/usr/share/locale`, so pacman-installed translations work for regular users
-too.
+## Project layout
 
-To add a new language:
+| Path | Purpose |
+|------|---------|
+| `main.go` | Entry point, overlay window, tray, notifications |
+| `state.go` | Work/break state machine (injectable clock for tests) |
+| `config.go` | XDG config loading/saving and range checks |
+| `locales/` | Message catalogs and generated typed accessors |
+| `resources/` | Tray icon and packaging icon |
+| `mygo.json` | MyGo metadata and package formats |
+| `gentoo/` | Gentoo ebuild |
+| `.github/workflows/release.yml` | Dual-arch build and release on tags |
 
-1. Create `po/<lang>.po` from `po/digital-wellbeing.pot`
-2. Fill in translations
-3. Add the language code to `po/LINGUAS`
-4. `make mo` to compile
-5. Send a pull request
-
-## Build targets
-
-```bash
-make              # build binary
-make clean        # remove build artifacts
-make install      # install binary + translations to ~/.local/
-make uninstall    # remove installed files
-make pot          # regenerate PO template from source
-make po           # merge template into language PO files
-make mo           # compile .mo files from .po
-make locales      # pot + po + mo (full i18n refresh)
-```
+See [`docs/PACKAGING.md`](docs/PACKAGING.md) for packaging details.
 
 ## Development
 
-This is a small self-use project without a separate contributing guide. To work
-on it:
+```bash
+go test ./...               # unit tests
+go vet ./...                # static checks
+go tool mygo vet .          # MyGo native UI lifetime checks
+gofmt -l .                  # formatting check
+```
 
-- Build with `make clean && make`; the binary lands at `./digital-wellbeing`.
-- Install with `make install` (defaults to `~/.local`). For packaging, override
-  the destination: `make install PREFIX=/usr DESTDIR="$pkgdir"`.
-- Refresh translations with `make locales`, then add a language to `po/LINGUAS`.
-- Commit messages follow the existing `feat:` / `fix:` / `docs:` convention.
-- AI-agent instructions live in `AGENTS.md`.
+Commit messages follow `feat:` / `fix:` / `docs:`. Agent instructions are in `AGENTS.md`.
 
 ## License
 

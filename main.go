@@ -1,0 +1,204 @@
+// Package main 实现 Linux 桌面的番茄工作法休息提醒。
+//
+// 工作期没有窗口；休息开始时弹出全屏覆盖层，显示倒计时并允许跳过。
+// 覆盖层关闭后程序继续运行，退出入口是系统托盘菜单。
+package main
+
+import (
+	"context"
+	_ "embed"
+	"fmt"
+	"log"
+	"os"
+	"time"
+
+	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/kasamorin/digital-wellbeing/locales"
+)
+
+//go:embed resources/tray.png
+var trayIcon []byte
+
+// app 保存所有可变状态。MyGo 在主线程调用 view；计时 goroutine 只通过
+// mygo.RunOnMain 修改 UI 状态，避免数据竞争。
+type app struct {
+	cfg *Config
+
+	win  *mygo.Window
+	tray *mygo.Tray
+
+	// 休息截止时间在主线程设置，view 据此算出剩余秒数。
+	// 用时间点而不是逐秒递减，窗口重绘早晚都不会让倒计时漂移。
+	breakEndsAt time.Time
+	cancel      context.CancelFunc
+}
+
+// view 构建全屏覆盖层。MyGo 在输入事件和 c.After 触发时重建界面，
+// 因此倒计时每帧都从 breakEndsAt 重新计算。
+func (a *app) view(c *ui.Context) {
+	t := c.Theme()
+
+	// 每秒重绘一次让倒计时走动。c.After 只在 view 内调用，
+	// 由 MyGo 管理生命周期，窗口隐藏后自动停止。
+	c.After(time.Second)
+
+	remaining := int(time.Until(a.breakEndsAt) / time.Second)
+	if remaining < 0 {
+		remaining = 0
+	}
+	countdown := fmt.Sprintf("%d:%02d", remaining/60, remaining%60)
+
+	ui.Column(c).Fill().Center().Gap(24).Padding(48).Children(func() {
+		ui.Text(c, locales.TakeABreak()).FontSize(28)
+		ui.Text(c, countdown).FontSize(96).Bold()
+		if ui.PrimaryButton(c, locales.SkipBreak()).Clicked() {
+			a.skipBreak()
+		}
+		ui.Text(c, locales.PressEscToSkip()).FontSize(13).TextColor(t.TextMuted)
+	})
+
+	// Esc 与按钮等价：跳过休息。
+	if c.Shortcut(0, ui.KeyEscape) {
+		a.skipBreak()
+	}
+}
+
+// skipBreak 隐藏覆盖层。计时周期不受影响，休息结束后照常进入工作期。
+func (a *app) skipBreak() {
+	a.hideBreak()
+}
+
+// hideBreak 隐藏覆盖层；在窗口尚未创建时是空操作。
+func (a *app) hideBreak() {
+	if a.win != nil && a.win.IsVisible() {
+		a.win.Hide()
+	}
+}
+
+// showBreak 在主线程进入休息期：记录截止时间并显示覆盖层。
+func (a *app) showBreak(d time.Duration) {
+	a.breakEndsAt = time.Now().Add(d)
+	if a.win == nil {
+		a.win = mygo.NewWindow(mygo.WindowOptions{
+			Title:        "Digital Wellbeing",
+			FullScreen:   true,
+			AlwaysOnTop:  true, // X11 下保持置顶；Wayland 由合成器决定
+			SkipTaskbar:  true,
+			DisableClose: true, // 只能跳过或倒计时结束，避免误关后无法重新显示
+			Content:      ui.View(a.view),
+		})
+	} else {
+		a.win.Show()
+	}
+}
+
+// notifyBreakSoon 发送"5 分钟后休息"通知。MyGo 的通知 API 可跨 goroutine 调用。
+func (a *app) notifyBreakSoon() {
+	if err := mygo.NewNotification(mygo.NotificationOptions{
+		Title: "Digital Wellbeing",
+		Body:  locales.FiveMinutesUntilBreak(),
+	}).Show(); err != nil {
+		log.Printf("通知发送失败: %v", err)
+	}
+}
+
+// runTimer 在 goroutine 中驱动工作/休息循环。所有会改变窗口状态的回调
+// 都通过 RunOnMain 切回主线程执行。
+func (a *app) runTimer(ctx context.Context) {
+	t := NewTimings(a.cfg)
+	machine := NewMachine(t,
+		a.notifyBreakSoon,
+		func() {
+			log.Printf("休息期开始 — %d 分钟", a.cfg.BreakMinutes)
+			mygo.RunOnMain(func() { a.showBreak(t.Break) })
+		},
+		func() { mygo.RunOnMain(a.hideBreak) },
+		time.Now,
+	)
+
+	for ctx.Err() == nil {
+		log.Printf("工作期开始 — %d 分钟", a.cfg.WorkMinutes)
+		if !machine.Run(ctx) {
+			return
+		}
+		log.Printf("休息结束，开始新的工作期")
+	}
+}
+
+// setupTray 构建托盘图标和菜单。托盘是程序的主要退出入口。
+func (a *app) setupTray() {
+	menu := mygo.NewMenu([]*mygo.MenuItem{
+		{Label: locales.Quit(), Role: mygo.RoleQuit},
+	})
+	tray, err := mygo.NewTray(mygo.TrayOptions{
+		Icon:    trayIcon,
+		ToolTip: "Digital Wellbeing",
+		Menu:    menu,
+	})
+	if err != nil {
+		log.Printf("托盘图标创建失败: %v", err)
+		return
+	}
+	a.tray = tray
+}
+
+func main() {
+	// 命令行兼容：旧版的 -d/--daemon 与 -f/--fg 不再改变行为，
+	// 保留参数避免老脚本报错；--help 打印用法。
+	for _, arg := range os.Args[1:] {
+		switch arg {
+		case "-h", "--help":
+			fmt.Println("用法: digital-wellbeing [选项]")
+			fmt.Println("  -d, --daemon  已废弃，程序始终前台运行")
+			fmt.Println("  -f, --fg      已废弃，程序始终前台运行")
+			fmt.Println("  -h, --help    显示本帮助")
+			return
+		}
+	}
+
+	cfg := LoadConfig()
+	log.Printf("启动 digital-wellbeing — %d 分钟工作，%d 分钟休息",
+		cfg.WorkMinutes, cfg.BreakMinutes)
+
+	a := &app{cfg: cfg}
+
+	// 覆盖层隐藏后 App 仍然运行；托盘负责退出。
+	mygo.App.OnWindowAllClosed(func() {})
+
+	mygo.App.WhenReady(func() {
+		// 单实例：重复启动直接退出，避免两个计时器同时弹窗。
+		if !mygo.App.RequestSingleInstanceLock() {
+			mygo.App.Quit()
+			return
+		}
+
+		a.setupTray()
+
+		// 自启动是用户设置项：首次运行时开启，之后尊重用户选择。
+		// 使用 XDG autostart（Linux）/ Run 项（Windows）/ login item（macOS），
+		// 不依赖 systemd，兼容 OpenRC 等其他 init 系统。
+		if !mygo.App.OpenAtLogin() {
+			if err := mygo.App.SetOpenAtLogin(true); err != nil {
+				log.Printf("无法设置开机自启: %v", err)
+			}
+		}
+
+		ctx, cancel := context.WithCancel(context.Background())
+		a.cancel = cancel
+		go a.runTimer(ctx)
+	})
+
+	// MyGo 把 SIGINT/SIGTERM 接到 Quit 流程；退出前取消计时器，
+	// 避免 goroutine 在最后一刻再发通知。
+	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
+		if a.cancel != nil {
+			a.cancel()
+		}
+	})
+
+	if err := mygo.App.Run(); err != nil {
+		log.Fatal(err)
+	}
+}
