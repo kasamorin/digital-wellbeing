@@ -103,3 +103,185 @@ func Quit() string { return In(i18n.Locale()).Quit() }
 func (msgs Messages) Quit() string {
 	return Catalog.Format(msgs.locale, "quit", nil)
 }
+
+// Settings says "Settings..."
+// in the language the app shows.
+//
+// Tray menu item that opens the settings window.
+func Settings() string { return In(i18n.Locale()).Settings() }
+
+// Settings says "Settings..."
+// in the language of msgs.
+//
+// Tray menu item that opens the settings window.
+func (msgs Messages) Settings() string {
+	return Catalog.Format(msgs.locale, "settings", nil)
+}
+
+// WorkMinutes says "Work (min)"
+// in the language the app shows.
+//
+// Label of the work duration field in settings.
+func WorkMinutes() string { return In(i18n.Locale()).WorkMinutes() }
+
+// WorkMinutes says "Work (min)"
+// in the language of msgs.
+//
+// Label of the work duration field in settings.
+func (msgs Messages) WorkMinutes() string {
+	return Catalog.Format(msgs.locale, "workMinutes", nil)
+}
+
+// BreakMinutes says "Break (min)"
+// in the language the app shows.
+//
+// Label of the break duration field in settings.
+func BreakMinutes() string { return In(i18n.Locale()).BreakMinutes() }
+
+// BreakMinutes says "Break (min)"
+// in the language of msgs.
+//
+// Label of the break duration field in settings.
+func (msgs Messages) BreakMinutes() string {
+	return Catalog.Format(msgs.locale, "breakMinutes", nil)
+}
+
+// StartAtLogin says "Start at login"
+// in the language the app shows.
+//
+// Toggle for launching the app at login.
+func StartAtLogin() string { return In(i18n.Locale()).StartAtLogin() }
+
+// StartAtLogin says "Start at login"
+// in the language of msgs.
+//
+// Toggle for launching the app at login.
+func (msgs Messages) StartAtLogin() string {
+	return Catalog.Format(msgs.locale, "startAtLogin", nil)
+}
+
+// Language says "Language"
+// in the language the app shows.
+//
+// Label of the language picker in settings.
+func Language() string { return In(i18n.Locale()).Language() }
+
+// Language says "Language"
+// in the language of msgs.
+//
+// Label of the language picker in settings.
+func (msgs Messages) Language() string {
+	return Catalog.Format(msgs.locale, "language", nil)
+}
+
+// SystemLanguage says "System"
+// in the language the app shows.
+//
+// Language option that follows the system preference.
+func SystemLanguage() string { return In(i18n.Locale()).SystemLanguage() }
+
+// SystemLanguage says "System"
+// in the language of msgs.
+//
+// Language option that follows the system preference.
+func (msgs Messages) SystemLanguage() string {
+	return Catalog.Format(msgs.locale, "systemLanguage", nil)
+}
+
+// EnglishLanguage says "English"
+// in the language the app shows.
+//
+// Language option for English.
+func EnglishLanguage() string { return In(i18n.Locale()).EnglishLanguage() }
+
+// EnglishLanguage says "English"
+// in the language of msgs.
+//
+// Language option for English.
+func (msgs Messages) EnglishLanguage() string {
+	return Catalog.Format(msgs.locale, "englishLanguage", nil)
+}
+
+// ChineseLanguage says "简体中文"
+// in the language the app shows.
+//
+// Language option for Simplified Chinese.
+func ChineseLanguage() string { return In(i18n.Locale()).ChineseLanguage() }
+
+// ChineseLanguage says "简体中文"
+// in the language of msgs.
+//
+// Language option for Simplified Chinese.
+func (msgs Messages) ChineseLanguage() string {
+	return Catalog.Format(msgs.locale, "chineseLanguage", nil)
+}
+
+// ChangesNextCycle says "Duration changes apply from the next work period."
+// in the language the app shows.
+//
+// Hint shown in the settings window.
+func ChangesNextCycle() string { return In(i18n.Locale()).ChangesNextCycle() }
+
+// ChangesNextCycle says "Duration changes apply from the next work period."
+// in the language of msgs.
+//
+// Hint shown in the settings window.
+func (msgs Messages) ChangesNextCycle() string {
+	return Catalog.Format(msgs.locale, "changesNextCycle", nil)
+}
+
+// Save says "Save"
+// in the language the app shows.
+//
+// Button that saves settings.
+func Save() string { return In(i18n.Locale()).Save() }
+
+// Save says "Save"
+// in the language of msgs.
+//
+// Button that saves settings.
+func (msgs Messages) Save() string {
+	return Catalog.Format(msgs.locale, "save", nil)
+}
+
+// Cancel says "Cancel"
+// in the language the app shows.
+//
+// Button that closes settings without saving.
+func Cancel() string { return In(i18n.Locale()).Cancel() }
+
+// Cancel says "Cancel"
+// in the language of msgs.
+//
+// Button that closes settings without saving.
+func (msgs Messages) Cancel() string {
+	return Catalog.Format(msgs.locale, "cancel", nil)
+}
+
+// InvalidMinutes says "Enter a whole number between 1 and 1440."
+// in the language the app shows.
+//
+// Error shown when a duration field is invalid.
+func InvalidMinutes() string { return In(i18n.Locale()).InvalidMinutes() }
+
+// InvalidMinutes says "Enter a whole number between 1 and 1440."
+// in the language of msgs.
+//
+// Error shown when a duration field is invalid.
+func (msgs Messages) InvalidMinutes() string {
+	return Catalog.Format(msgs.locale, "invalidMinutes", nil)
+}
+
+// SaveFailed says "Could not save settings. Check the log for details."
+// in the language the app shows.
+//
+// Error shown when writing settings fails.
+func SaveFailed() string { return In(i18n.Locale()).SaveFailed() }
+
+// SaveFailed says "Could not save settings. Check the log for details."
+// in the language of msgs.
+//
+// Error shown when writing settings fails.
+func (msgs Messages) SaveFailed() string {
+	return Catalog.Format(msgs.locale, "saveFailed", nil)
+}

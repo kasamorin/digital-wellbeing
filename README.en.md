@@ -21,7 +21,8 @@ A lightweight pomodoro-style break reminder built with **Go + MyGo** native UI (
 - Single instance: a second launch exits immediately
 - Writes an XDG autostart entry on first run, then respects the user's choice
 
-KISS principle: no idle detection, no screen lock, no notification spam, no CLI status queries — just work/break cycles and a fullscreen overlay.
+KISS has two sides here: development stays clean, standardized and easy to change;
+usage stays simple to install, easy to understand, and explicit when something fails.
 
 ## Requirements
 
@@ -103,13 +104,21 @@ digital-wellbeing --help       # print help
 digital-wellbeing --daemon     # legacy, ignored (always foreground)
 ```
 
-Use "Quit" in the tray menu to stop the loop. A systemd user unit is no longer
-required: the app enables XDG autostart itself. If you prefer systemd, write a
-user unit with `ExecStart=` pointing at the installed binary.
+Tray menu:
 
-## Configuration
+- **Settings...**: open the settings window (durations, autostart, language)
+- **Quit**: stop the loop and exit
 
-`~/.config/digital-wellbeing/config.json` (honours `XDG_CONFIG_HOME`, created on first run):
+### Settings window
+
+Duration fields accept whole numbers from 1 to 1440. Invalid input shows an
+explanatory message in the window and is never written to the config file.
+Saved durations take effect from the **next work period**. Autostart and language
+are persisted by MyGo in each platform's user data location.
+
+The config file can still be edited directly:
+`~/.config/digital-wellbeing/config.json` (honours `XDG_CONFIG_HOME`, created on
+first run):
 
 ```json
 {
@@ -124,13 +133,15 @@ user unit with `ExecStart=` pointing at the installed binary.
 | `breakMinutes` | 5 | 1–1440 |
 
 A missing, malformed or out-of-range config falls back to defaults instead of
-blocking startup.
+blocking startup. If you prefer systemd, write a user unit with `ExecStart=`
+pointing at the installed binary.
 
 ## Internationalization (i18n)
 
 MyGo's ARB-style catalogs live in `locales/`: `en.json` is the source language and
-`zh-Hans.json` is the Simplified Chinese localization. The language follows the
-system locale. After changing messages run:
+`zh-Hans.json` is the Simplified Chinese localization. The app follows the system
+locale by default; the settings window also offers System / English / 简体中文.
+After changing messages run:
 
 ```bash
 go tool mygo i18n check .   # validate catalogs
@@ -142,6 +153,7 @@ go tool mygo generate .     # regenerate locales/catalog_gen.go
 | Path | Purpose |
 |------|---------|
 | `main.go` | Entry point, overlay window, tray, notifications |
+| `settings.go` | Settings window and form validation |
 | `state.go` | Work/break state machine (injectable clock for tests) |
 | `config.go` | XDG config loading/saving and range checks |
 | `locales/` | Message catalogs and generated typed accessors |
@@ -155,7 +167,7 @@ See [`docs/PACKAGING.md`](docs/PACKAGING.md) for packaging details.
 ## Development
 
 ```bash
-go test ./...               # unit tests
+go test ./...               # unit tests (config, state machine, settings validation)
 go vet ./...                # static checks
 go tool mygo vet .          # MyGo native UI lifetime checks
 gofmt -l .                  # formatting check

@@ -24,5 +24,58 @@
   "quit": "Quit",
   "@quit": {
     "description": "Tray menu item that ends the break reminder."
+  },
+
+  "settings": "Settings...",
+  "@settings": {
+    "description": "Tray menu item that opens the settings window."
+  },
+  "workMinutes": "Work (min)",
+  "@workMinutes": {
+    "description": "Label of the work duration field in settings."
+  },
+  "breakMinutes": "Break (min)",
+  "@breakMinutes": {
+    "description": "Label of the break duration field in settings."
+  },
+  "startAtLogin": "Start at login",
+  "@startAtLogin": {
+    "description": "Toggle for launching the app at login."
+  },
+  "language": "Language",
+  "@language": {
+    "description": "Label of the language picker in settings."
+  },
+  "systemLanguage": "System",
+  "@systemLanguage": {
+    "description": "Language option that follows the system preference."
+  },
+  "englishLanguage": "English",
+  "@englishLanguage": {
+    "description": "Language option for English."
+  },
+  "chineseLanguage": "简体中文",
+  "@chineseLanguage": {
+    "description": "Language option for Simplified Chinese."
+  },
+  "changesNextCycle": "Duration changes apply from the next work period.",
+  "@changesNextCycle": {
+    "description": "Hint shown in the settings window."
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Button that saves settings."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Button that closes settings without saving."
+  },
+  "invalidMinutes": "Enter a whole number between 1 and 1440.",
+  "@invalidMinutes": {
+    "description": "Error shown when a duration field is invalid."
+  },
+  "saveFailed": "Could not save settings. Check the log for details.",
+  "@saveFailed": {
+    "description": "Error shown when writing settings fails."
   }
 }

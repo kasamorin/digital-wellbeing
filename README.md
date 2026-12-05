@@ -21,7 +21,7 @@
 - 单实例：重复启动会直接退出，避免两个计时器同时弹窗
 - 首次运行自动写入 XDG 自启动项；之后尊重用户/系统的选择
 
-KISS 原则：不检测空闲、不锁屏、不轰炸通知、不提供 CLI 状态查询 —— 只有工作/休息循环和全屏覆盖窗口。
+KISS 原则：开发上保持模块清晰、标准化、易维护；使用上安装简单、界面够用、错误可读。
 
 ## 依赖
 
@@ -100,13 +100,17 @@ digital-wellbeing --help       # 显示帮助
 digital-wellbeing --daemon     # 兼容旧参数，已废弃（始终前台运行）
 ```
 
-托盘图标菜单中的"退出"会结束整个循环。旧版 systemd 用户 service 不再是必须项：
-应用使用 XDG autostart 实现开机自启；需要 systemd 管理的用户可自行编写用户单元，
-指定 `ExecStart=` 为本机实际的二进制路径即可。
+托盘图标菜单：
 
-## 配置
+- **设置...**：打开设置窗口（时长、开机自启、语言）
+- **退出**：结束循环并退出
 
-`~/.config/digital-wellbeing/config.json`（遵循 `XDG_CONFIG_HOME`，首次运行自动生成）：
+### 设置窗口
+
+时长输入只接受 1–1440 的整数；填错会在窗口内提示具体规则，不会写入坏配置。
+保存后时长从**下一个工作期**开始生效；开机自启和语言由 MyGo 持久化到各平台的用户数据位置。
+
+配置文件仍可直接编辑：`~/.config/digital-wellbeing/config.json`（遵循 `XDG_CONFIG_HOME`，首次运行自动生成）：
 
 ```json
 {
@@ -121,11 +125,12 @@ digital-wellbeing --daemon     # 兼容旧参数，已废弃（始终前台运�
 | `breakMinutes` | 5 | 1–1440 |
 
 配置文件缺失、格式错误或值越界时会回退到默认值，不会阻止启动。
+需要 systemd 管理的用户可自行编写用户单元，`ExecStart=` 指向本机实际二进制路径即可。
 
 ## 国际化 (i18n)
 
 使用 MyGo 的 ARB 风格 JSON 目录，位于 `locales/`：`en.json` 是源语言，`zh-Hans.json` 是简体中文本地化。
-语言随系统区域设置自动选择。添加消息后运行：
+默认跟随系统语言，也可在设置窗口中选择"跟随系统 / English / 简体中文"。添加消息后运行：
 
 ```bash
 go tool mygo i18n check .   # 校验目录是否完整
@@ -136,7 +141,8 @@ go tool mygo generate .     # 重新生成 locales/catalog_gen.go
 
 | 路径 | 用途 |
 |------|------|
-| `main.go` | 应用入口、覆盖窗口、托盘、通知 |
+| `main.go` | 应用入口、全屏覆盖窗口、托盘、通知 |
+| `settings.go` | 设置窗口与表单校验 |
 | `state.go` | 工作/休息状态机（可注入时钟，便于单测） |
 | `config.go` | XDG 配置文件读写与范围校验 |
 | `locales/` | MyGo 消息目录及生成的类型化访问器 |
@@ -150,7 +156,7 @@ go tool mygo generate .     # 重新生成 locales/catalog_gen.go
 ## 开发
 
 ```bash
-go test ./...               # 单元测试
+go test ./...               # 单元测试（配置、状态机、设置校验）
 go vet ./...                # 静态检查
 go tool mygo vet .          # MyGo 原生 UI 生命周期检查
 gofmt -l .                  # 格式检查

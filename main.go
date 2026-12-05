@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -24,10 +25,14 @@ var trayIcon []byte
 // app 保存所有可变状态。MyGo 在主线程调用 view；计时 goroutine 只通过
 // mygo.RunOnMain 修改 UI 状态，避免数据竞争。
 type app struct {
+	// mu 保护配置：计时 goroutine 读快照，设置窗口在主线程写回。
+	mu  sync.RWMutex
 	cfg *Config
 
-	win  *mygo.Window
-	tray *mygo.Tray
+	win         *mygo.Window
+	tray        *mygo.Tray
+	settingsWin *mygo.Window
+	settings    *settingsState
 
 	// 休息截止时间在主线程设置，view 据此算出剩余秒数。
 	// 用时间点而不是逐秒递减，窗口重绘早晚都不会让倒计时漂移。
@@ -107,19 +112,21 @@ func (a *app) notifyBreakSoon() {
 // runTimer 在 goroutine 中驱动工作/休息循环。所有会改变窗口状态的回调
 // 都通过 RunOnMain 切回主线程执行。
 func (a *app) runTimer(ctx context.Context) {
-	t := NewTimings(a.cfg)
-	machine := NewMachine(t,
-		a.notifyBreakSoon,
-		func() {
-			log.Printf("休息期开始 — %d 分钟", a.cfg.BreakMinutes)
-			mygo.RunOnMain(func() { a.showBreak(t.Break) })
-		},
-		func() { mygo.RunOnMain(a.hideBreak) },
-		time.Now,
-	)
-
 	for ctx.Err() == nil {
-		log.Printf("工作期开始 — %d 分钟", a.cfg.WorkMinutes)
+		// 每个周期读一次快照：设置窗口保存的新时长从下一周期生效。
+		cfg := a.currentConfig()
+		t := NewTimings(&cfg)
+		machine := NewMachine(t,
+			a.notifyBreakSoon,
+			func() {
+				log.Printf("休息期开始 — %d 分钟", cfg.BreakMinutes)
+				mygo.RunOnMain(func() { a.showBreak(t.Break) })
+			},
+			func() { mygo.RunOnMain(a.hideBreak) },
+			time.Now,
+		)
+
+		log.Printf("工作期开始 — %d 分钟", cfg.WorkMinutes)
 		if !machine.Run(ctx) {
 			return
 		}
@@ -130,6 +137,8 @@ func (a *app) runTimer(ctx context.Context) {
 // setupTray 构建托盘图标和菜单。托盘是程序的主要退出入口。
 func (a *app) setupTray() {
 	menu := mygo.NewMenu([]*mygo.MenuItem{
+		{Label: locales.Settings(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
+		mygo.Separator(),
 		{Label: locales.Quit(), Role: mygo.RoleQuit},
 	})
 	tray, err := mygo.NewTray(mygo.TrayOptions{

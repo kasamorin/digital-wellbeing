@@ -5,5 +5,18 @@
   "skipBreak": "跳过休息",
   "pressEscToSkip": "按 Esc 跳过",
   "fiveMinutesUntilBreak": "还有 5 分钟到休息时间",
-  "quit": "退出"
+  "quit": "退出",
+  "settings": "设置...",
+  "workMinutes": "工作（分钟）",
+  "breakMinutes": "休息（分钟）",
+  "startAtLogin": "开机自启",
+  "language": "语言",
+  "systemLanguage": "跟随系统",
+  "englishLanguage": "English",
+  "chineseLanguage": "简体中文",
+  "changesNextCycle": "时长修改从下一个工作期开始生效。",
+  "save": "保存",
+  "cancel": "取消",
+  "invalidMinutes": "请输入 1 到 1440 之间的整数。",
+  "saveFailed": "保存失败，请查看日志了解详情。"
 }
