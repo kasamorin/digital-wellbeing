@@ -51,12 +51,19 @@ jobs:
           if [ -f "$DIR/PKGBUILD" ]; then
             cp "$DIR/PKGBUILD" "PKGBUILD-${{ matrix.arch }}"
           fi
-          # install.sh 与架构无关，只在 x86_64 job 上传一次。
-          if [ "${{ matrix.arch }}" = "x86_64" ] && [ -f "$DIR/install.sh" ]; then
-            cp "$DIR/install.sh" install.sh
+          # install.sh 与 PKGBUILD 引用的图标都与架构无关，只在 x86_64 job 上传一次。
+          if [ "${{ matrix.arch }}" = "x86_64" ]; then
+            if [ -f "$DIR/install.sh" ]; then
+              cp "$DIR/install.sh" install.sh
+            fi
+            for icon in digital-wellbeing-256x256.png digital-wellbeing-512x512.png; do
+              if [ -f "$DIR/$icon" ]; then
+                cp "$DIR/$icon" "$icon"
+              fi
+            done
           fi
           # 校验和：每个资产单独一份，避免同名冲突。
-          for f in *.tar.gz *.deb *.rpm PKGBUILD-* install.sh; do
+          for f in *.tar.gz *.deb *.rpm PKGBUILD-* install.sh digital-wellbeing-*.png; do
             [ -f "$f" ] && sha256sum "$f" > "$f.sha256"
           done
 
@@ -73,6 +80,8 @@ jobs:
             PKGBUILD-*
             install.sh
             install.sh.sha256
+            digital-wellbeing-*.png
+            digital-wellbeing-*.png.sha256
 
   vendor:
     name: Gentoo vendor tarball

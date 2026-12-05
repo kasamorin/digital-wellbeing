@@ -67,13 +67,20 @@ sudo dnf install ./digital-wellbeing-1.2.0-1.x86_64.rpm
 
 ### Arch Linux
 
-Release 提供 MyGo 生成的 `PKGBUILD-x86_64` / `PKGBUILD-aarch64`，内部引用对应架构的压缩包。
-下载后改名再构建：
+MyGo 不会直接产出 `.pkg.tar.zst`，而是产出 `PKGBUILD`。本地构建完成后，
+`build/linux-amd64/` 里已经有 `PKGBUILD`、对应架构的 tarball 和它引用的两张图标，
+直接在该目录构建并安装：
 
 ```bash
-cp PKGBUILD-x86_64 PKGBUILD
+cd build/linux-amd64
 makepkg -si
+# 只打包不安装：makepkg
+# 产物：digital-wellbeing-1.2.0-1-x86_64.pkg.tar.zst
 ```
+
+从 Release 安装时，下载 `PKGBUILD-x86_64` / `PKGBUILD-aarch64`、同架构 tarball，
+以及 `digital-wellbeing-256x256.png` / `digital-wellbeing-512x512.png` 到同一目录，
+改名为 `PKGBUILD` 后同样执行 `makepkg -si`。`makepkg -s` 会按需安装 `gtk3` 依赖。
 
 ### Gentoo
 

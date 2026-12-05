@@ -14,11 +14,12 @@
 | Debian 包 | `digital-wellbeing_1.2.0_amd64.deb` | Debian / Ubuntu |
 | RPM 包 | `digital-wellbeing-1.2.0-1.x86_64.rpm` | Fedora / RHEL 系 |
 | PKGBUILD | `PKGBUILD-x86_64` | Arch Linux 用 `makepkg -si` 构建安装包 |
+| 图标 | `digital-wellbeing-256x256.png`、`digital-wellbeing-512x512.png` | PKGBUILD 的 `source` 所需 |
 
 aarch64 对应的是 `digital-wellbeing-1.2.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch64`。
 输出目录为 `build/linux-amd64/` 或 `build/linux-arm64/`。工作流把产物拷到仓库根目录，
 逐个生成 `.sha256`，再以 `build-x86_64` / `build-aarch64` artifact 上传。
-`install.sh` 与架构无关，只在 x86_64 job 上传一次。
+`install.sh` 和两张图标与架构无关，只在 x86_64 job 上传一次。
 
 `vendor` job 单独执行 `go mod vendor`，把目录打成 `${P}-vendor.tar.xz`
 （`P=digital-wellbeing-<version>`），供 Gentoo ebuild 离线构建。
@@ -36,11 +37,19 @@ aarch64 对应的是 `digital-wellbeing-1.2.0-linux-arm64.tar.gz` 和 `PKGBUILD-
 ```bash
 export GOPROXY=https://goproxy.cn,direct
 go tool mygo build -platform linux/amd64
-# 产物在 build/linux-amd64/：tarball、install.sh、deb、rpm、PKGBUILD
+# 产物在 build/linux-amd64/：tarball、install.sh、deb、rpm、PKGBUILD、图标
 ```
 
 交叉编译不需要 cgo：MyGo 原生 UI 通过 purego 在运行时 dlopen GTK3。
 重新构建全部格式不需要本机安装打包工具（MyGo 自己写 deb/rpm/归档）。
+
+本地 Arch 打包不需要额外下载任何东西，直接在构建目录执行：
+
+```bash
+cd build/linux-amd64
+makepkg -si
+# 或只生成 digital-wellbeing-1.2.0-1-x86_64.pkg.tar.zst：makepkg
+```
 
 ## 校验
 
@@ -51,6 +60,7 @@ sha256sum -c digital-wellbeing-1.2.0-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
 ```
 
+PKGBUILD 内的 `sha256sums` 由 MyGo 生成时写入，覆盖 tarball 和两张图标。
 Gentoo 的 vendor tarball 由 ebuild 的 `SRC_URI` 声明，Portage 会用 Manifest 校验。
 维护者更新 ebuild 时记得执行 `ebuild <ebuild> manifest` 生成/更新校验和。
 
@@ -58,9 +68,9 @@ Gentoo 的 vendor tarball 由 ebuild 的 `SRC_URI` 声明，Portage 会用 Manif
 
 ### Arch Linux
 
-Release 中的 `PKGBUILD-<arch>` 由 MyGo 根据 `mygo.json` 生成，内部引用同架构 tarball。
-用户下载后改名为 `PKGBUILD` 再 `makepkg -si`。若自行维护 `PKGBUILD`，包声明
-`arch=('any')` 并不合适——MyGo 的产物按架构区分，应写 `arch=('x86_64')` 或
+Release 中的 `PKGBUILD-<arch>` 由 MyGo 根据 `mygo.json` 生成，内部引用同架构 tarball
+和两张图标。用户下载后改名为 `PKGBUILD` 再 `makepkg -si`。若自行维护 `PKGBUILD`，
+包声明 `arch=('any')` 并不合适——MyGo 的产物按架构区分，应写 `arch=('x86_64')` 或
 `arch=('aarch64')`。
 
 ### Gentoo
