@@ -51,8 +51,12 @@ jobs:
           if [ -f "$DIR/PKGBUILD" ]; then
             cp "$DIR/PKGBUILD" "PKGBUILD-${{ matrix.arch }}"
           fi
+          # install.sh 与架构无关，只在 x86_64 job 上传一次。
+          if [ "${{ matrix.arch }}" = "x86_64" ] && [ -f "$DIR/install.sh" ]; then
+            cp "$DIR/install.sh" install.sh
+          fi
           # 校验和：每个资产单独一份，避免同名冲突。
-          for f in *.tar.gz *.deb *.rpm; do
+          for f in *.tar.gz *.deb *.rpm PKGBUILD-* install.sh; do
             [ -f "$f" ] && sha256sum "$f" > "$f.sha256"
           done
 
@@ -67,6 +71,8 @@ jobs:
             *.rpm
             *.rpm.sha256
             PKGBUILD-*
+            install.sh
+            install.sh.sha256
 
   vendor:
     name: Gentoo vendor tarball

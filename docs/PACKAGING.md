@@ -1,20 +1,24 @@
 # 打包与发布说明
 
-本文说明 Go/MyGo 版本的产物从哪里来、如何校验，以及各发行版怎么接入。
+本文说明 Go/MyGo 版本的产物名称、如何校验，以及各发行版怎么接入。
 发布流水线定义在 `.github/workflows/release.yml`，推送 `v*` tag 时触发。
 
 ## 一次 Release 会产出什么
 
 `mygo build` 对每个平台生成：
 
-- 可执行文件
-- `<slug>-<version>-linux-<arch>.tar.gz`：通用压缩包，内含 `install.sh`，安装到 `~/.local`
-- `.deb`：Debian / Ubuntu
-- `.rpm`：Fedora / RHEL 系
-- `PKGBUILD`：Arch Linux 用 `makepkg -si` 从上面的 tarball 构建安装包
+| 产物 | 文件名示例（1.2.0 / x86_64） | 说明 |
+|------|------------------------------|------|
+| 通用压缩包 | `digital-wellbeing-1.2.0-linux-amd64.tar.gz` | 跨发行版便携包 |
+| 配套安装脚本 | `install.sh` | **不在 tarball 内**，由 Release 单独提供 |
+| Debian 包 | `digital-wellbeing_1.2.0_amd64.deb` | Debian / Ubuntu |
+| RPM 包 | `digital-wellbeing-1.2.0-1.x86_64.rpm` | Fedora / RHEL 系 |
+| PKGBUILD | `PKGBUILD-x86_64` | Arch Linux 用 `makepkg -si` 构建安装包 |
 
-输出到 `build/linux-amd64/` 或 `build/linux-arm64/`。工作流把产物拷到仓库根目录，
+aarch64 对应的是 `digital-wellbeing-1.2.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch64`。
+输出目录为 `build/linux-amd64/` 或 `build/linux-arm64/`。工作流把产物拷到仓库根目录，
 逐个生成 `.sha256`，再以 `build-x86_64` / `build-aarch64` artifact 上传。
+`install.sh` 与架构无关，只在 x86_64 job 上传一次。
 
 `vendor` job 单独执行 `go mod vendor`，把目录打成 `${P}-vendor.tar.xz`
 （`P=digital-wellbeing-<version>`），供 Gentoo ebuild 离线构建。
@@ -22,8 +26,8 @@
 `release` job 合并所有 artifact 后用 `softprops/action-gh-release` 发布，
 `permissions.contents: write` 是必需的。
 
-注意：当前版本不再直接发布 `.pkg.tar.zst`，而是发布生成它所需的 `PKGBUILD-x86_64` /
-`PKGBUILD-aarch64`。这是 MyGo 的标准做法，也避免了在 CI 里依赖 `makepkg` 的架构镜像。
+当前版本不直接发布 `.pkg.tar.zst`，而是发布生成它所需的 `PKGBUILD-x86_64` /
+`PKGBUILD-aarch64`。这是 MyGo 的标准做法，也避免在 CI 里依赖 `makepkg` 的架构镜像。
 
 其他发行版不提供官方包，使用者可基于通用 tarball 自行打包。
 
@@ -32,7 +36,7 @@
 ```bash
 export GOPROXY=https://goproxy.cn,direct
 go tool mygo build -platform linux/amd64
-# 产物在 build/linux-amd64/
+# 产物在 build/linux-amd64/：tarball、install.sh、deb、rpm、PKGBUILD
 ```
 
 交叉编译不需要 cgo：MyGo 原生 UI 通过 purego 在运行时 dlopen GTK3。
@@ -43,7 +47,8 @@ go tool mygo build -platform linux/amd64
 每个资产都有同名 `.sha256`：
 
 ```bash
-sha256sum -c digital-wellbeing-1.2.0-linux-x86_64.tar.gz.sha256
+sha256sum -c digital-wellbeing-1.2.0-linux-amd64.tar.gz.sha256
+sha256sum -c install.sh.sha256
 ```
 
 Gentoo 的 vendor tarball 由 ebuild 的 `SRC_URI` 声明，Portage 会用 Manifest 校验。

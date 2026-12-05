@@ -33,14 +33,25 @@ KISS 原则：开发上保持模块清晰、标准化、易维护；使用上安
 
 ### Release 通用压缩包（推荐，跨发行版）
 
-[Releases](https://github.com/kasamorin/digital-wellbeing/releases) 提供 x86_64 和 aarch64 的
-`<slug>-1.2.0-linux-<arch>.tar.gz`，内含 `install.sh`，会安装到 `~/.local`：
+[Releases](https://github.com/kasamorin/digital-wellbeing/releases) 提供两个架构的压缩包：
+
+| 架构 | 压缩包 |
+|------|--------|
+| x86_64 | `digital-wellbeing-1.2.0-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-1.2.0-linux-arm64.tar.gz` |
+
+**`install.sh` 是 Release 中单独提供的配套脚本，不在压缩包内部。** 请把对应架构的
+`.tar.gz` 和 `install.sh` 下载到同一目录，然后：
 
 ```bash
-sha256sum -c digital-wellbeing-1.2.0-linux-x86_64.tar.gz.sha256
-tar -xzf digital-wellbeing-1.2.0-linux-x86_64.tar.gz
-./install.sh
+sha256sum -c digital-wellbeing-1.2.0-linux-amd64.tar.gz.sha256
+sha256sum -c install.sh.sha256
+sh install.sh ./digital-wellbeing-1.2.0-linux-amd64.tar.gz
 ```
+
+如果 `install.sh` 和压缩包在同一目录，直接 `sh install.sh` 也会自动识别当前机器架构。
+脚本以当前用户安装到 `~/.local/digital-wellbeing.app`，命令链接放在 `~/.local/bin`，
+桌面入口放在 `~/.local/share/applications`，不需要 root。卸载用 `sh install.sh --uninstall`。
 
 ### Debian / Ubuntu
 
@@ -56,8 +67,8 @@ sudo dnf install ./digital-wellbeing-1.2.0-1.x86_64.rpm
 
 ### Arch Linux
 
-Release 同时提供 MyGo 生成的 `PKGBUILD-x86_64` / `PKGBUILD-aarch64`（包内直接引用对应架构的压缩包）。
-下载后改名为 `PKGBUILD` 再构建：
+Release 提供 MyGo 生成的 `PKGBUILD-x86_64` / `PKGBUILD-aarch64`，内部引用对应架构的压缩包。
+下载后改名再构建：
 
 ```bash
 cp PKGBUILD-x86_64 PKGBUILD
@@ -78,7 +89,7 @@ emerge --ask app-misc/digital-wellbeing
 ebuild 目前标记为 `~amd64 ~arm64`，需要接受 testing 关键字。
 依赖只有 `x11-libs/gtk+:3`，Go 依赖由 `${P}-vendor.tar.xz` 离线提供。
 
-其他发行版（Nix、Alpine、openSUSE 等）暂不提供官方包，可自行用通用 tarball 或源码打包。
+其他发行版（如 Alpine、openSUSE 等）暂不提供官方包，可自行用通用 tarball 或源码打包。
 
 ### 从源码构建
 
@@ -86,7 +97,7 @@ ebuild 目前标记为 `~amd64 ~arm64`，需要接受 testing 关键字。
 # 只编译可执行文件
 go build -o digital-wellbeing .
 
-# 用 MyGo 产出 tarball + deb + rpm + PKGBUILD（输出在 build/linux-<arch>/）
+# 用 MyGo 产出 tarball + install.sh + deb + rpm + PKGBUILD（输出在 build/linux-<arch>/）
 go tool mygo build -platform linux/amd64
 ```
 

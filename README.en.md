@@ -35,15 +35,27 @@ usage stays simple to install, easy to understand, and explicit when something f
 
 ### Release tarball (works across distributions)
 
-[Releases](https://github.com/kasamorin/digital-wellbeing/releases) ship x86_64 and
-aarch64 tarballs named `<slug>-1.2.0-linux-<arch>.tar.gz`, with an `install.sh` that
-installs into `~/.local`:
+[Releases](https://github.com/kasamorin/digital-wellbeing/releases) ship two tarballs:
+
+| Arch | Tarball |
+|------|---------|
+| x86_64 | `digital-wellbeing-1.2.0-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-1.2.0-linux-arm64.tar.gz` |
+
+**`install.sh` is a separate companion asset in the Release, not a file inside the
+tarball.** Download the matching `.tar.gz` and `install.sh` into the same directory:
 
 ```bash
-sha256sum -c digital-wellbeing-1.2.0-linux-x86_64.tar.gz.sha256
-tar -xzf digital-wellbeing-1.2.0-linux-x86_64.tar.gz
-./install.sh
+sha256sum -c digital-wellbeing-1.2.0-linux-amd64.tar.gz.sha256
+sha256sum -c install.sh.sha256
+sh install.sh ./digital-wellbeing-1.2.0-linux-amd64.tar.gz
 ```
+
+If `install.sh` and the tarball are in the same directory, plain `sh install.sh`
+also detects the current architecture. The script installs for the current user
+into `~/.local/digital-wellbeing.app`, links the command in `~/.local/bin`, and
+adds a desktop entry under `~/.local/share/applications`. No root is needed.
+Use `sh install.sh --uninstall` to remove it.
 
 ### Debian / Ubuntu
 
@@ -59,7 +71,7 @@ sudo dnf install ./digital-wellbeing-1.2.0-1.x86_64.rpm
 
 ### Arch Linux
 
-Releases also include a MyGo-generated `PKGBUILD-x86_64` / `PKGBUILD-aarch64` that
+Releases include a MyGo-generated `PKGBUILD-x86_64` / `PKGBUILD-aarch64` that
 points at the matching tarball. Rename it before building:
 
 ```bash
@@ -81,7 +93,7 @@ emerge --ask app-misc/digital-wellbeing
 The ebuild is keyworded `~amd64 ~arm64`. Its only runtime dependency is
 `x11-libs/gtk+:3`; Go dependencies are supplied offline by `${P}-vendor.tar.xz`.
 
-No official packages are provided for other distributions (Nix, Alpine, openSUSE,
+No official packages are provided for other distributions (Alpine, openSUSE,
 etc.); use the generic tarball or build from source.
 
 ### Build from source
@@ -90,7 +102,7 @@ etc.); use the generic tarball or build from source.
 # Just the executable
 go build -o digital-wellbeing .
 
-# Full set: tarball + deb + rpm + PKGBUILD under build/linux-<arch>/
+# Full set: tarball + install.sh + deb + rpm + PKGBUILD under build/linux-<arch>/
 go tool mygo build -platform linux/amd64
 ```
 
