@@ -63,8 +63,11 @@ jobs:
             done
           fi
           # 校验和：每个资产单独一份，避免同名冲突。
+          # 用 if 而不是 [ -f ] && ...，防止未匹配的 glob 在 bash -e 下退出。
           for f in *.tar.gz *.deb *.rpm PKGBUILD-* install.sh digital-wellbeing-*.png; do
-            [ -f "$f" ] && sha256sum "$f" > "$f.sha256"
+            if [ -f "$f" ]; then
+              sha256sum "$f" > "$f.sha256"
+            fi
           done
 
       - uses: actions/upload-artifact@v4
