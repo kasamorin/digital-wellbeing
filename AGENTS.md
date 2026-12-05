@@ -4,13 +4,45 @@ This file provides guidance to AI coding agents working on this repository.
 The `go-rewrite` branch is a Go + MyGo rewrite; the old C/C++ implementation is
 kept only on the `main` branch.
 
-## KISS, as used here
+## KISS, as defined by the maintainer
 
-- **Development**: small modules with clear boundaries, standard Go/MyGo APIs,
-  no duplicated state, and unit tests for anything with rules (parsing, ranges,
-  transitions).
-- **Usage**: one tray entry for settings, understandable validation messages,
-  safe fallbacks for broken config, and no required CLI ceremony.
+- **Development KISS**: clean, standardized, predictable structure. Small
+  modules with clear boundaries, standard Go/MyGo APIs, no duplicated state,
+  and unit tests for anything with rules (parsing, ranges, transitions).
+- **Usage KISS**: simple installation, easy daily use, few failure modes, and
+  errors that are understandable and recoverable. Prefer one obvious tray
+  entry, bounded forms, and validation at the input boundary.
+- A feature is acceptable only if it serves both layers. Do not add UI or
+  options that make development messy without making usage simpler.
+
+## Project rules decided by the maintainer (do not re-litigate)
+
+- This is a public repository. Preserve commit history; do not rewrite or
+  force-push history unless explicitly asked.
+- `README.md` is the default and must stay in Chinese; `README.en.md` is the
+  English translation. Keep existing README badges/screenshots untouched.
+- Do not add `CONTRIBUTING.md`. Do not add a separate `LICENSE` file: the
+  existing `COPYING` is the only license text.
+- Do not commit prebuilt binaries, build artifacts (`build/`, `vendor/`) or
+  generated gettext `.mo` files.
+- Do not submit to AUR. Other distributions are not officially packaged;
+  users may build from the generic tarball or from source.
+- Releases are built by GitHub Actions from `v*` tags. Do not install Docker
+  locally or try to reproduce packaging with local containers.
+- Gentoo support means an in-tree ebuild, not merely a generic tarball.
+  Nix packaging is explicitly out of scope: users package it themselves.
+- When editing documentation, rewrite the whole file. Do not make incremental
+  paragraph-by-paragraph patches.
+- Verify technical claims against official docs (GitHub, Arch, Go, MyGo) via
+  targeted web search. Avoid downloading large documentation sets locally.
+- `origin` is sufficient for normal work; do not configure `upstream` unless
+  the user explicitly asks.
+- Write comments and documentation for nontrivial code, and run the relevant
+  checks after every change.
+- This machine is Bedrock Linux. The Gentoo stratum can be used for ebuild
+  checks when needed; `strat` may fail in a restricted sandbox because it
+  needs `CAP_SYS_CHROOT`, but binaries under
+  `/bedrock/strata/gentoo/usr/bin/` can still be called directly.
 
 ## Build & dev commands
 
@@ -27,6 +59,8 @@ go tool mygo generate .             # regenerate locales/catalog_gen.go
 
 `mygo build` writes to `build/linux-<arch>/`. In restricted sandboxes set
 `GOPROXY=https://goproxy.cn,direct`, `CGO_ENABLED=0` and a writable `GOCACHE`.
+A full local `mygo build` may still be blocked by the sandbox; CI is the
+authoritative packaging path.
 
 ## Architecture
 
@@ -99,8 +133,7 @@ with `go tool mygo i18n check .`.
 - `gentoo/app-misc/digital-wellbeing/*.ebuild`: `go-module.eclass`, offline
   vendor tarball, GTK3 runtime dependency.
 - `digital-wellbeing.desktop` and `resources/icon.png`: desktop entry and icon.
-- Other distributions are not officially packaged; users can build from the
-  generic tarball or from source.
+- No Nix and no AUR. Other distributions build from the generic tarball/source.
 
 See `docs/PACKAGING.md` for release details.
 
@@ -124,4 +157,5 @@ See `docs/PACKAGING.md` for release details.
 - Idle detection, screen locking and notification spam were removed by design.
 - No CLI status queries, no new systemd self-install subcommand.
 - No webview: MyGo is configured with `webview: false` for a native-only UI.
-- No Nix package: users of other distributions package it themselves.
+- No Nix package, no AUR package, no local Docker-based packaging.
+- No `CONTRIBUTING.md` and no additional `LICENSE` file.
