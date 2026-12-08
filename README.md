@@ -7,7 +7,7 @@
 
 一个轻量级的番茄工作法休息提醒工具，使用 **Go + MyGo** 原生 UI（GTK3，无 WebView）。
 
-> **注意：** 本项目完全由 AI 开发。`main` 分支是 Go + MyGo 版本，当前稳定版为 **v2.0.0**；
+> **注意：** 本项目完全由 AI 开发。`main` 分支是 Go + MyGo 版本，当前稳定版为 **v2.1.0**；
 > 旧 C/C++ 实现保留在 `v1.x` tag 与 Git 历史中。
 
 ## 工作原理
@@ -21,6 +21,7 @@
 - 循环重复，直到从托盘退出或收到 SIGTERM/SIGINT
 - 单实例：重复启动会直接退出，避免两个计时器同时弹窗
 - 首次运行自动写入 XDG 自启动项；之后尊重用户/系统的选择
+- **统计**：每次完成工作期、每次跳过休息都追加一条事件，可在 GUI 或 CLI 中查看
 
 KISS 原则：开发上保持模块清晰、标准化、易维护；使用上安装简单、界面够用、错误可读。
 
@@ -38,16 +39,16 @@ KISS 原则：开发上保持模块清晰、标准化、易维护；使用上安
 
 | 架构 | 压缩包 |
 |------|--------|
-| x86_64 | `digital-wellbeing-2.0.0-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.0.0-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.1.0-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.1.0-linux-arm64.tar.gz` |
 
 **`install.sh` 是 Release 中单独提供的配套脚本，不在压缩包内部。** 请把对应架构的
 `.tar.gz` 和 `install.sh` 下载到同一目录，然后：
 
 ```bash
-sha256sum -c digital-wellbeing-2.0.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.1.0-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.0.0-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.1.0-linux-amd64.tar.gz
 ```
 
 如果 `install.sh` 和压缩包在同一目录，直接 `sh install.sh` 也会自动识别当前机器架构。
@@ -57,35 +58,43 @@ sh install.sh ./digital-wellbeing-2.0.0-linux-amd64.tar.gz
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.0.0_amd64.deb
+sudo apt install ./digital-wellbeing_2.1.0_amd64.deb
 ```
 
 ### Fedora / RHEL 系
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.0.0-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.1.0-1.x86_64.rpm
 ```
 
-### Arch Linux
+### Arch Linux（推荐：直接安装 Release 包）
 
-MyGo 不会直接产出 `.pkg.tar.zst`，而是产出 `PKGBUILD`。本地构建完成后，
-`build/linux-amd64/` 里已经有 `PKGBUILD`、对应架构的 tarball 和它引用的两张图标，
-直接在该目录构建并安装：
+Release 现在提供 x86_64 的 `digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst`，可直接安装：
+
+```bash
+sha256sum -c digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst
+```
+
+包在 CI 中用 `archlinux:base-devel` 容器对 MyGo 生成的 `PKGBUILD` 执行 `makepkg` 得到，
+声明依赖 `gtk3`，安装内容与本地构建完全一致。
+
+如果想自己构建，本地 `build/linux-amd64/` 里已有 `PKGBUILD`、对应 tarball 和两张图标：
 
 ```bash
 cd build/linux-amd64
 makepkg -si
 # 只打包不安装：makepkg
-# 产物：digital-wellbeing-2.0.0-1-x86_64.pkg.tar.zst
 ```
 
-从 Release 安装时，下载 `PKGBUILD-x86_64` / `PKGBUILD-aarch64`、同架构 tarball，
-以及 `digital-wellbeing-256x256.png` / `digital-wellbeing-512x512.png` 到同一目录，
-改名为 `PKGBUILD` 后同样执行 `makepkg -si`。`makepkg -s` 会按需安装 `gtk3` 依赖。
+从 Release 自行构建时，下载 `PKGBUILD-x86_64`、同架构 tarball 和
+`digital-wellbeing-256x256.png` / `digital-wellbeing-512x512.png` 到同一目录，
+改名为 `PKGBUILD` 后同样执行 `makepkg -si`。aarch64 请使用通用 tarball：
+Arch Linux 官方上游只发布 x86_64 包。
 
 ### Gentoo
 
-仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.0.0.ebuild`。
+仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.1.0.ebuild`。
 把它放进本地 overlay，再让 Portage 从 Release 自动获取 vendor tarball：
 
 ```bash
@@ -117,11 +126,15 @@ MyGo 交叉编译不需要 cgo，因此在 x86_64 上也能生成 aarch64 包。
 digital-wellbeing              # 正常运行，日志写到 stderr
 digital-wellbeing --help       # 显示帮助
 digital-wellbeing --daemon     # 兼容旧参数，已废弃（始终前台运行）
+digital-wellbeing stats        # 最近 7 天统计（只读）
+digital-wellbeing stats today  # 今日统计
+digital-wellbeing stats all    # 全部历史统计
 ```
 
 托盘图标菜单：
 
 - **设置...**：打开设置窗口（时长、开机自启、语言）
+- **统计...**：打开统计窗口（14 天柱状图 + 每日明细）
 - **退出**：结束循环并退出
 
 ### 设置窗口
@@ -146,10 +159,27 @@ digital-wellbeing --daemon     # 兼容旧参数，已废弃（始终前台运�
 配置文件缺失、格式错误或值越界时会回退到默认值，不会阻止启动。
 需要 systemd 管理的用户可自行编写用户单元，`ExecStart=` 指向本机实际二进制路径即可。
 
+### 统计功能
+
+统计只记录两类事件，写入 `~/.local/share/digital-wellbeing/history.jsonl`（遵循 `XDG_DATA_HOME`）：
+
+| 事件 | 触发时机 | 字段 |
+|------|----------|------|
+| `done` | 工作期跑满、进入休息的那一刻 | 时间戳 + 工作分钟数 |
+| `skipped` | 点击"跳过休息"或按 Esc | 时间戳 |
+
+- 工作期跑满就记 `done`，即使随后跳过休息；跳过是合法操作，不影响专注时长。
+- 跳过次数单独统计，不计入番茄数和专注分钟。
+- 文件按行追加；坏行会跳过，文件损坏不影响提醒本身。
+- GUI 固定显示最近 14 天：蓝色柱高是当天专注分钟，柱顶琥珀色短条是当天跳过次数；下方表格给出日期、完成数、分钟数、跳过数与合计。
+- CLI 输出三行：完成数、专注分钟、跳过数；可用 `today` / `week` / `all` 选择范围，默认 `week`。
+
+统计窗口只读，不提供编辑、删除、目标设定或导出。
+
 ## 国际化 (i18n)
 
 使用 MyGo 的 ARB 风格 JSON 目录，位于 `locales/`：`en.json` 是源语言，`zh-Hans.json` 是简体中文本地化。
-默认跟随系统语言，也可在设置窗口中选择"跟随系统 / English / 简体中文"。添加消息后运行：
+默认跟随系统语言，也可在设置窗口中选择"跟随系统 / English / 简体中文"。CLI 按 `LC_ALL` / `LANG` 的 `zh` 前缀选择中文。添加消息后运行：
 
 ```bash
 go tool mygo i18n check .   # 校验目录是否完整
@@ -160,22 +190,24 @@ go tool mygo generate .     # 重新生成 locales/catalog_gen.go
 
 | 路径 | 用途 |
 |------|------|
-| `main.go` | 应用入口、全屏覆盖窗口、托盘、通知 |
+| `main.go` | 应用入口、全屏覆盖窗口、托盘、通知与记录点 |
 | `settings.go` | 设置窗口与表单校验 |
+| `stats.go` | 统计事件存储、日期聚合与 CLI |
+| `stats_ui.go` | 统计窗口与原生柱状图 |
 | `state.go` | 工作/休息状态机（可注入时钟，便于单测） |
 | `config.go` | XDG 配置文件读写与范围校验 |
 | `locales/` | MyGo 消息目录及生成的类型化访问器 |
 | `resources/` | 托盘图标与打包用应用图标 |
 | `mygo.json` | MyGo 应用元数据与打包格式 |
 | `gentoo/` | Gentoo ebuild |
-| `.github/workflows/release.yml` | 打 tag 后构建双架构产物并发布 |
+| `.github/workflows/release.yml` | 打 tag 后构建双架构产物、Arch 安装包并发布 |
 
 更多打包细节见 [`docs/PACKAGING.md`](docs/PACKAGING.md)。
 
 ## 开发
 
 ```bash
-go test ./...               # 单元测试（配置、状态机、设置校验）
+go test ./...               # 单元测试（配置、状态机、设置校验、统计聚合）
 go vet ./...                # 静态检查
 go tool mygo vet .          # MyGo 原生 UI 生命周期检查
 gofmt -l .                  # 格式检查

@@ -114,6 +114,42 @@ jobs:
             digital-wellbeing-*.png
             digital-wellbeing-*.png.sha256
 
+  archpkg:
+    # Arch Linux 官方只发布 x86_64 包；aarch64 用户用通用 tarball。
+    name: Arch package (x86_64)
+    needs: [check-version, build]
+    runs-on: ubuntu-24.04
+    steps:
+      # 在宿主下载 MyGo 产物，只让 pacman/makepkg 在 Arch 容器里运行。
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: build-x86_64
+          path: archpkg-input
+
+      - name: Build package in Arch container
+        run: |
+          cd archpkg-input
+          cp PKGBUILD-x86_64 PKGBUILD
+          docker run --rm -v "$PWD:/work" -w /work \
+            archlinux:base-devel bash -c '
+              set -e
+              useradd -m builder
+              chown -R builder:builder /work
+              # makepkg 拒绝以 root 运行；package() 只复制 tarball 内容，
+              # 因此 --nodeps 就够，不需要在容器里安装 gtk3。
+              su builder -c "cd /work && makepkg --nodeps --noconfirm --clean"
+              chmod a+r /work/*.pkg.tar.zst
+            '
+          pkg=$(ls ./*.pkg.tar.zst)
+          sha256sum "$pkg" > "$pkg.sha256"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: archpkg-x86_64
+          path: |
+            archpkg-input/*.pkg.tar.zst
+            archpkg-input/*.pkg.tar.zst.sha256
+
   vendor:
     name: Gentoo vendor tarball
     needs: [check-version]
@@ -146,7 +182,7 @@ jobs:
 
   release:
     name: Publish release
-    needs: [build, vendor]
+    needs: [build, archpkg, vendor]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v8.0.2

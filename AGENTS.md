@@ -27,11 +27,14 @@ in the `v1.x` tags and Git history.
   generated gettext `.mo` files.
 - Do not submit to AUR. Other distributions are not officially packaged;
   users may build from the generic tarball or from source.
-- Releases are built by GitHub Actions from `v*` tags. Current stable line is
-  `v2.x`; the version in `mygo.json` must match the ebuild filename and the
-  tag. Do not install Docker locally or reproduce packaging in containers.
+- Releases are built by GitHub Actions from `v*` tags. Current version is
+  `2.1.0`; `mygo.json`, the ebuild filename and the tag must agree. Do not
+  install Docker locally or reproduce packaging in containers.
 - Gentoo support means an in-tree ebuild, not merely a generic tarball.
   Nix packaging is explicitly out of scope: users package it themselves.
+- Arch Linux releases must include a `.pkg.tar.zst` that `pacman -U` can install
+  directly. CI builds it from the MyGo-generated `PKGBUILD` on x86_64; do not
+  add an aarch64 pacman package.
 - When editing documentation, rewrite the whole file. Do not make incremental
   paragraph-by-paragraph patches.
 - Verify technical claims against official docs (GitHub, Arch, Go, MyGo) via
@@ -48,7 +51,7 @@ in the `v1.x` tags and Git history.
 ## Build & dev commands
 
 ```bash
-go test ./...                       # unit tests (config + state machine + settings)
+go test ./...                       # unit tests (config, state, settings, stats)
 go vet ./...                        # Go static checks
 go tool mygo vet .                  # MyGo native UI lifetime checks
 gofmt -l .                          # formatting check
@@ -61,7 +64,8 @@ go tool mygo generate .             # regenerate locales/catalog_gen.go
 `mygo build` writes to `build/linux-<arch>/`. In restricted sandboxes set
 `GOPROXY=https://goproxy.cn,direct`, `CGO_ENABLED=0` and a writable `GOCACHE`.
 A full local `mygo build` may still be blocked by the sandbox; CI is the
-authoritative packaging path.
+authoritative packaging path. `digital-wellbeing stats [today|week|all]` can be
+run directly against the built binary to check the CLI without starting the GUI.
 
 ## Architecture
 
@@ -72,10 +76,12 @@ Single Go binary, KISS design:
 - **Break phase**: fullscreen MyGo native UI window with a deadline-based
   countdown, "Skip Break" button and Esc shortcut. Skipping hides the window;
   the cycle still finishes the break duration.
-- **Tray**: opens Settings or quits. Closing the overlay does not quit.
+- **Tray**: opens Settings, Statistics or quits. Closing the overlay does not quit.
 - **Single instance**: `RequestSingleInstanceLock` prevents duplicate timers.
 - **Autostart**: `SetOpenAtLogin` writes XDG autostart / Run / login item; the
   app does not require systemd.
+- **Statistics**: `done` is recorded when a work period finishes, `skipped` when
+  the break is skipped. Data feeds a read-only GUI chart and CLI summary.
 
 ### `main.go`
 
@@ -86,6 +92,8 @@ keeps the countdown ticking. The timer goroutine never touches UI state directly
 
 The timer loop reads a config snapshot at the start of each cycle, so settings
 changes apply from the next work period without locks inside the state machine.
+Recording hooks live in the callbacks (`onBreak` records `done`, `skipBreak`
+records `skipped`); `state.go` stays free of IO.
 
 ### `settings.go`
 
@@ -93,6 +101,18 @@ Owns the settings window and form state. It validates minute fields with
 `parseMinutes`, writes durations with `SaveConfig`, and delegates autostart and
 language to `mygo.App.SetOpenAtLogin` / `SetLocale`, which persist those choices
 on each platform. The window is created on demand and reused until closed.
+
+### `stats.go` and `stats_ui.go`
+
+`stats.go` is the data and CLI layer with no MyGo UI dependency: it appends JSONL
+events to `$XDG_DATA_HOME/digital-wellbeing/history.jsonl` (or `~/.local/share`),
+skips malformed lines, buckets events into local calendar days and prints the
+`stats` CLI summary. `recordEvent` serializes appends because both the timer
+goroutine and the main thread can write.
+
+`stats_ui.go` owns the statistics window. The 14-day bar chart uses the public
+`Element.Draw(func(*ui.Painter, ui.Rect))` API with `p.Fill` / `p.Text` — no
+WebView, no chart dependency. The window is read-only and refreshes on open.
 
 ### `state.go`
 
@@ -123,16 +143,17 @@ MyGo ARB-style catalogs in `locales/`: `en.json` is the source language,
 `zh-Hans.json` is Simplified Chinese. All user-facing strings go through the
 generated functions in `locales/catalog_gen.go`; do NOT edit that file by hand —
 run `go tool mygo generate .` after changing a catalog. Keep catalogs in sync
-with `go tool mygo i18n check .`.
+with `go tool mygo i18n check .`. The CLI selects Chinese from the `zh` prefix of
+`LC_ALL` / `LANG` before MyGo starts.
 
 ### Packaging
 
-- Current version: `2.0.0` (`mygo.json` and the ebuild filename must agree).
+- Current version: `2.1.0` (`mygo.json` and the ebuild filename must agree).
 - `mygo.json`: app metadata and Linux formats (`deb`, `rpm`, `pkgbuild`; the
   generic tarball is always written by MyGo).
-- `.github/workflows/release.yml`: dual-arch build plus a vendor tarball job;
-  publishes all artifacts on `v*` tags, including `install.sh` and the icons
-  referenced by the generated `PKGBUILD`.
+- `.github/workflows/release.yml`: version check, dual-arch build, `archpkg`
+  job producing a pacman-installable `.pkg.tar.zst`, vendor tarball job and
+  release publishing. All assets get `.sha256` files.
 - `gentoo/app-misc/digital-wellbeing/*.ebuild`: `go-module.eclass`, offline
   vendor tarball, GTK3 runtime dependency.
 - `digital-wellbeing.desktop` and `resources/icon.png`: desktop entry and icon.
@@ -147,10 +168,10 @@ See `docs/PACKAGING.md` for release details.
 - Comments explain *why*, not *what*: document threading boundaries, deadlines
   and platform quirks in Chinese where the rest of the file is Chinese, in
   English otherwise.
-- Keep the state machine free of UI dependencies; UI code belongs in `main.go`
-  and `settings.go`.
-- No new CLI subcommands unless clearly needed; `-d/--daemon` and `-f/--fg` are
-  accepted but ignored for compatibility.
+- Keep the state machine free of UI and IO dependencies; UI code belongs in
+  `main.go`, `settings.go` and `stats_ui.go`.
+- The only CLI subcommand is `stats`; `-d/--daemon` and `-f/--fg` are accepted
+  but ignored for compatibility. Do not add other subcommands without a clear need.
 - Validate user input at the boundary and show a specific error; never write an
   invalid config silently.
 - Do not commit build artifacts (`build/`, `vendor/`) or generated `.mo` files.
@@ -158,7 +179,7 @@ See `docs/PACKAGING.md` for release details.
 ## Deliberate omissions
 
 - Idle detection, screen locking and notification spam were removed by design.
-- No CLI status queries, no new systemd self-install subcommand.
+- Statistics are read-only: no goals, streaks, categories, export or history editing.
 - No webview: MyGo is configured with `webview: false` for a native-only UI.
 - No Nix package, no AUR package, no local Docker-based packaging.
 - No `CONTRIBUTING.md` and no additional `LICENSE` file.

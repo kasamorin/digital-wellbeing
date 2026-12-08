@@ -18,5 +18,19 @@
   "save": "保存",
   "cancel": "取消",
   "invalidMinutes": "请输入 1 到 1440 之间的整数。",
-  "saveFailed": "保存失败，请查看日志了解详情。"
+  "saveFailed": "保存失败，请查看日志了解详情。",
+  "stats": "统计...",
+  "statsTitle": "统计数据",
+  "statsToday": "今日",
+  "statsFocus": "专注",
+  "statsFocusMinutes": "专注分钟",
+  "statsSkipped": "跳过",
+  "statsChartTitle": "最近 14 天",
+  "statsDetailTitle": "每日明细",
+  "statsDate": "日期",
+  "statsCompleted": "完成",
+  "statsMinutes": "分钟",
+  "statsTotal": "合计",
+  "statsUsage": "用法: digital-wellbeing stats [today|week|all]",
+  "statsReadFailed": "无法读取统计数据，请查看日志了解详情。"
 }

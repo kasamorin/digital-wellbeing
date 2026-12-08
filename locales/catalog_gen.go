@@ -285,3 +285,199 @@ func SaveFailed() string { return In(i18n.Locale()).SaveFailed() }
 func (msgs Messages) SaveFailed() string {
 	return Catalog.Format(msgs.locale, "saveFailed", nil)
 }
+
+// Stats says "Statistics..."
+// in the language the app shows.
+//
+// Tray menu item that opens the statistics window.
+func Stats() string { return In(i18n.Locale()).Stats() }
+
+// Stats says "Statistics..."
+// in the language of msgs.
+//
+// Tray menu item that opens the statistics window.
+func (msgs Messages) Stats() string {
+	return Catalog.Format(msgs.locale, "stats", nil)
+}
+
+// StatsTitle says "Statistics"
+// in the language the app shows.
+//
+// Title of the statistics window.
+func StatsTitle() string { return In(i18n.Locale()).StatsTitle() }
+
+// StatsTitle says "Statistics"
+// in the language of msgs.
+//
+// Title of the statistics window.
+func (msgs Messages) StatsTitle() string {
+	return Catalog.Format(msgs.locale, "statsTitle", nil)
+}
+
+// StatsToday says "Today"
+// in the language the app shows.
+//
+// Label of today's summary card.
+func StatsToday() string { return In(i18n.Locale()).StatsToday() }
+
+// StatsToday says "Today"
+// in the language of msgs.
+//
+// Label of today's summary card.
+func (msgs Messages) StatsToday() string {
+	return Catalog.Format(msgs.locale, "statsToday", nil)
+}
+
+// StatsFocus says "Focus"
+// in the language the app shows.
+//
+// Label of the card counting focused minutes today.
+func StatsFocus() string { return In(i18n.Locale()).StatsFocus() }
+
+// StatsFocus says "Focus"
+// in the language of msgs.
+//
+// Label of the card counting focused minutes today.
+func (msgs Messages) StatsFocus() string {
+	return Catalog.Format(msgs.locale, "statsFocus", nil)
+}
+
+// StatsFocusMinutes says "Focus minutes"
+// in the language the app shows.
+//
+// Label of focused minutes in the CLI output.
+func StatsFocusMinutes() string { return In(i18n.Locale()).StatsFocusMinutes() }
+
+// StatsFocusMinutes says "Focus minutes"
+// in the language of msgs.
+//
+// Label of focused minutes in the CLI output.
+func (msgs Messages) StatsFocusMinutes() string {
+	return Catalog.Format(msgs.locale, "statsFocusMinutes", nil)
+}
+
+// StatsSkipped says "Skipped"
+// in the language the app shows.
+//
+// Label of skipped breaks, used in cards, tables and CLI.
+func StatsSkipped() string { return In(i18n.Locale()).StatsSkipped() }
+
+// StatsSkipped says "Skipped"
+// in the language of msgs.
+//
+// Label of skipped breaks, used in cards, tables and CLI.
+func (msgs Messages) StatsSkipped() string {
+	return Catalog.Format(msgs.locale, "statsSkipped", nil)
+}
+
+// StatsChartTitle says "Last 14 days"
+// in the language the app shows.
+//
+// Heading above the bar chart.
+func StatsChartTitle() string { return In(i18n.Locale()).StatsChartTitle() }
+
+// StatsChartTitle says "Last 14 days"
+// in the language of msgs.
+//
+// Heading above the bar chart.
+func (msgs Messages) StatsChartTitle() string {
+	return Catalog.Format(msgs.locale, "statsChartTitle", nil)
+}
+
+// StatsDetailTitle says "Daily detail"
+// in the language the app shows.
+//
+// Heading above the per-day table.
+func StatsDetailTitle() string { return In(i18n.Locale()).StatsDetailTitle() }
+
+// StatsDetailTitle says "Daily detail"
+// in the language of msgs.
+//
+// Heading above the per-day table.
+func (msgs Messages) StatsDetailTitle() string {
+	return Catalog.Format(msgs.locale, "statsDetailTitle", nil)
+}
+
+// StatsDate says "Date"
+// in the language the app shows.
+//
+// Date column of the statistics table.
+func StatsDate() string { return In(i18n.Locale()).StatsDate() }
+
+// StatsDate says "Date"
+// in the language of msgs.
+//
+// Date column of the statistics table.
+func (msgs Messages) StatsDate() string {
+	return Catalog.Format(msgs.locale, "statsDate", nil)
+}
+
+// StatsCompleted says "Completed"
+// in the language the app shows.
+//
+// Column counting finished work periods, used in the table and CLI.
+func StatsCompleted() string { return In(i18n.Locale()).StatsCompleted() }
+
+// StatsCompleted says "Completed"
+// in the language of msgs.
+//
+// Column counting finished work periods, used in the table and CLI.
+func (msgs Messages) StatsCompleted() string {
+	return Catalog.Format(msgs.locale, "statsCompleted", nil)
+}
+
+// StatsMinutes says "Minutes"
+// in the language the app shows.
+//
+// Minutes column of the statistics table.
+func StatsMinutes() string { return In(i18n.Locale()).StatsMinutes() }
+
+// StatsMinutes says "Minutes"
+// in the language of msgs.
+//
+// Minutes column of the statistics table.
+func (msgs Messages) StatsMinutes() string {
+	return Catalog.Format(msgs.locale, "statsMinutes", nil)
+}
+
+// StatsTotal says "Total"
+// in the language the app shows.
+//
+// Label of the summary row in the statistics table.
+func StatsTotal() string { return In(i18n.Locale()).StatsTotal() }
+
+// StatsTotal says "Total"
+// in the language of msgs.
+//
+// Label of the summary row in the statistics table.
+func (msgs Messages) StatsTotal() string {
+	return Catalog.Format(msgs.locale, "statsTotal", nil)
+}
+
+// StatsUsage says "Usage: digital-wellbeing stats [today|week|all]"
+// in the language the app shows.
+//
+// Usage line printed when the stats command is invalid.
+func StatsUsage() string { return In(i18n.Locale()).StatsUsage() }
+
+// StatsUsage says "Usage: digital-wellbeing stats [today|week|all]"
+// in the language of msgs.
+//
+// Usage line printed when the stats command is invalid.
+func (msgs Messages) StatsUsage() string {
+	return Catalog.Format(msgs.locale, "statsUsage", nil)
+}
+
+// StatsReadFailed says "Could not read statistics. Check the log for details."
+// in the language the app shows.
+//
+// Error printed when the CLI cannot read the history file.
+func StatsReadFailed() string { return In(i18n.Locale()).StatsReadFailed() }
+
+// StatsReadFailed says "Could not read statistics. Check the log for details."
+// in the language of msgs.
+//
+// Error printed when the CLI cannot read the history file.
+func (msgs Messages) StatsReadFailed() string {
+	return Catalog.Format(msgs.locale, "statsReadFailed", nil)
+}

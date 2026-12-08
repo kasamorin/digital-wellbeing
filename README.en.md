@@ -8,7 +8,7 @@
 A lightweight pomodoro-style break reminder built with **Go + MyGo** native UI (GTK3, no WebView).
 
 > **Note:** This project is entirely developed by AI. `main` holds the Go + MyGo
-> implementation, currently released as **v2.0.0**. The old C/C++ version is
+> implementation, currently released as **v2.1.0**. The old C/C++ version is
 > preserved in the `v1.x` tags and Git history.
 
 ## How it works
@@ -22,6 +22,8 @@ A lightweight pomodoro-style break reminder built with **Go + MyGo** native UI (
 - Repeats until you quit from the tray or send SIGTERM/SIGINT
 - Single instance: a second launch exits immediately
 - Writes an XDG autostart entry on first run, then respects the user's choice
+- **Statistics**: every completed work period and every skipped break appends one
+  event, viewable from the GUI or the CLI
 
 KISS has two sides here: development stays clean, standardized and easy to change;
 usage stays simple to install, easy to understand, and explicit when something fails.
@@ -41,16 +43,16 @@ usage stays simple to install, easy to understand, and explicit when something f
 
 | Arch | Tarball |
 |------|---------|
-| x86_64 | `digital-wellbeing-2.0.0-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.0.0-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.1.0-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.1.0-linux-arm64.tar.gz` |
 
 **`install.sh` is a separate companion asset in the Release, not a file inside the
 tarball.** Download the matching `.tar.gz` and `install.sh` into the same directory:
 
 ```bash
-sha256sum -c digital-wellbeing-2.0.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.1.0-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.0.0-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.1.0-linux-amd64.tar.gz
 ```
 
 If `install.sh` and the tarball are in the same directory, plain `sh install.sh`
@@ -62,36 +64,45 @@ Use `sh install.sh --uninstall` to remove it.
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.0.0_amd64.deb
+sudo apt install ./digital-wellbeing_2.1.0_amd64.deb
 ```
 
 ### Fedora / RHEL-like
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.0.0-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.1.0-1.x86_64.rpm
 ```
 
-### Arch Linux
+### Arch Linux (recommended: install the Release package)
 
-MyGo does not produce `.pkg.tar.zst` directly; it produces a `PKGBUILD`. After a
-local build, `build/linux-amd64/` already contains the `PKGBUILD`, the matching
-tarball and the two icons it references. Build and install from that directory:
+Releases provide `digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst` for direct installation:
+
+```bash
+sha256sum -c digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst
+```
+
+CI builds it by running `makepkg` on the MyGo-generated `PKGBUILD` inside an
+`archlinux:base-devel` container. It depends on `gtk3` and contains the same
+files as a local build.
+
+To build it yourself, `build/linux-amd64/` already contains the `PKGBUILD`, the
+matching tarball and the two icons it references:
 
 ```bash
 cd build/linux-amd64
 makepkg -si
 # package only: makepkg
-# result: digital-wellbeing-2.0.0-1-x86_64.pkg.tar.zst
 ```
 
-When installing from a Release, download `PKGBUILD-x86_64` / `PKGBUILD-aarch64`,
-the matching tarball, and `digital-wellbeing-256x256.png` /
-`digital-wellbeing-512x512.png` into one directory, rename it to `PKGBUILD`,
-then run `makepkg -si`. `makepkg -s` installs the `gtk3` dependency if needed.
+When building from a Release, download `PKGBUILD-x86_64`, the matching tarball,
+and `digital-wellbeing-256x256.png` / `digital-wellbeing-512x512.png` into one
+directory, rename it to `PKGBUILD`, then run `makepkg -si`. Use the generic
+tarball on aarch64: Arch Linux upstream only ships x86_64 packages.
 
 ### Gentoo
 
-An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.0.0.ebuild`.
+An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.1.0.ebuild`.
 Copy it into a local overlay; Portage fetches the vendor tarball from the release:
 
 ```bash
@@ -124,11 +135,15 @@ MyGo cross-compiles without cgo, so an aarch64 package can be built on x86_64.
 digital-wellbeing              # normal run; logs go to stderr
 digital-wellbeing --help       # print help
 digital-wellbeing --daemon     # legacy, ignored (always foreground)
+digital-wellbeing stats        # statistics for the last 7 days (read-only)
+digital-wellbeing stats today  # statistics for today
+digital-wellbeing stats all    # statistics for the whole history
 ```
 
 Tray menu:
 
 - **Settings...**: open the settings window (durations, autostart, language)
+- **Statistics...**: open the statistics window (14-day bar chart + daily detail)
 - **Quit**: stop the loop and exit
 
 ### Settings window
@@ -158,12 +173,36 @@ A missing, malformed or out-of-range config falls back to defaults instead of
 blocking startup. If you prefer systemd, write a user unit with `ExecStart=`
 pointing at the installed binary.
 
+### Statistics
+
+Only two event kinds are recorded, appended to
+`~/.local/share/digital-wellbeing/history.jsonl` (honours `XDG_DATA_HOME`):
+
+| Event | When | Fields |
+|-------|------|--------|
+| `done` | A full work period finishes and the break starts | timestamp + work minutes |
+| `skipped` | "Skip Break" or Esc is used | timestamp |
+
+- A work period counts as done as soon as it finishes, even if the break is
+  skipped afterwards. Skipping is legitimate and never reduces focus time.
+- Skipped breaks are counted separately; they never inflate the pomodoro count.
+- The file is append-only and malformed lines are ignored, so a damaged history
+  file cannot break reminders.
+- The GUI always shows the last 14 days: the blue bar is focused minutes, the
+  small amber mark on top is that day's skips. A table below lists date,
+  completed count, minutes, skipped count and a total row.
+- The CLI prints three lines — completed count, focus minutes and skipped count —
+  for `today`, `week` (default) or `all`.
+
+The statistics window is read-only: no editing, deletion, goals or export.
+
 ## Internationalization (i18n)
 
 MyGo's ARB-style catalogs live in `locales/`: `en.json` is the source language and
 `zh-Hans.json` is the Simplified Chinese localization. The app follows the system
 locale by default; the settings window also offers System / English / 简体中文.
-After changing messages run:
+The CLI uses the `zh` prefix of `LC_ALL` / `LANG` to choose Chinese. After changing
+messages run:
 
 ```bash
 go tool mygo i18n check .   # validate catalogs
@@ -174,22 +213,24 @@ go tool mygo generate .     # regenerate locales/catalog_gen.go
 
 | Path | Purpose |
 |------|---------|
-| `main.go` | Entry point, overlay window, tray, notifications |
+| `main.go` | Entry point, overlay window, tray, notifications and recording hooks |
 | `settings.go` | Settings window and form validation |
+| `stats.go` | Statistics event store, date aggregation and CLI |
+| `stats_ui.go` | Statistics window and native bar chart |
 | `state.go` | Work/break state machine (injectable clock for tests) |
 | `config.go` | XDG config loading/saving and range checks |
 | `locales/` | Message catalogs and generated typed accessors |
 | `resources/` | Tray icon and packaging icon |
 | `mygo.json` | MyGo metadata and package formats |
 | `gentoo/` | Gentoo ebuild |
-| `.github/workflows/release.yml` | Dual-arch build and release on tags |
+| `.github/workflows/release.yml` | Dual-arch build, Arch package and release on tags |
 
 See [`docs/PACKAGING.md`](docs/PACKAGING.md) for packaging details.
 
 ## Development
 
 ```bash
-go test ./...               # unit tests (config, state machine, settings validation)
+go test ./...               # unit tests (config, state machine, settings, statistics)
 go vet ./...                # static checks
 go tool mygo vet .          # MyGo native UI lifetime checks
 gofmt -l .                  # formatting check

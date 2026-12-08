@@ -77,5 +77,62 @@
   "saveFailed": "Could not save settings. Check the log for details.",
   "@saveFailed": {
     "description": "Error shown when writing settings fails."
+  },
+
+  "stats": "Statistics...",
+  "@stats": {
+    "description": "Tray menu item that opens the statistics window."
+  },
+  "statsTitle": "Statistics",
+  "@statsTitle": {
+    "description": "Title of the statistics window."
+  },
+  "statsToday": "Today",
+  "@statsToday": {
+    "description": "Label of today's summary card."
+  },
+  "statsFocus": "Focus",
+  "@statsFocus": {
+    "description": "Label of the card counting focused minutes today."
+  },
+  "statsFocusMinutes": "Focus minutes",
+  "@statsFocusMinutes": {
+    "description": "Label of focused minutes in the CLI output."
+  },
+  "statsSkipped": "Skipped",
+  "@statsSkipped": {
+    "description": "Label of skipped breaks, used in cards, tables and CLI."
+  },
+  "statsChartTitle": "Last 14 days",
+  "@statsChartTitle": {
+    "description": "Heading above the bar chart."
+  },
+  "statsDetailTitle": "Daily detail",
+  "@statsDetailTitle": {
+    "description": "Heading above the per-day table."
+  },
+  "statsDate": "Date",
+  "@statsDate": {
+    "description": "Date column of the statistics table."
+  },
+  "statsCompleted": "Completed",
+  "@statsCompleted": {
+    "description": "Column counting finished work periods, used in the table and CLI."
+  },
+  "statsMinutes": "Minutes",
+  "@statsMinutes": {
+    "description": "Minutes column of the statistics table."
+  },
+  "statsTotal": "Total",
+  "@statsTotal": {
+    "description": "Label of the summary row in the statistics table."
+  },
+  "statsUsage": "Usage: digital-wellbeing stats [today|week|all]",
+  "@statsUsage": {
+    "description": "Usage line printed when the stats command is invalid."
+  },
+  "statsReadFailed": "Could not read statistics. Check the log for details.",
+  "@statsReadFailed": {
+    "description": "Error printed when the CLI cannot read the history file."
   }
 }

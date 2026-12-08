@@ -33,6 +33,8 @@ type app struct {
 	tray        *mygo.Tray
 	settingsWin *mygo.Window
 	settings    *settingsState
+	statsWin    *mygo.Window
+	stats       *statsState
 
 	// 休息截止时间在主线程设置，view 据此算出剩余秒数。
 	// 用时间点而不是逐秒递减，窗口重绘早晚都不会让倒计时漂移。
@@ -70,8 +72,12 @@ func (a *app) view(c *ui.Context) {
 	}
 }
 
-// skipBreak 隐藏覆盖层。计时周期不受影响，休息结束后照常进入工作期。
+// skipBreak 记录一次跳过并隐藏覆盖层。
+// 计时周期不受影响，休息结束后照常进入工作期。
 func (a *app) skipBreak() {
+	if err := recordEvent(eventSkipped, 0); err != nil {
+		log.Printf("记录跳过休息失败: %v", err)
+	}
 	a.hideBreak()
 }
 
@@ -120,6 +126,11 @@ func (a *app) runTimer(ctx context.Context) {
 			a.notifyBreakSoon,
 			func() {
 				log.Printf("休息期开始 — %d 分钟", cfg.BreakMinutes)
+				// 工作期跑满即记为完成，即使随后跳过休息。
+				// 统计只反馈专注时间，不惩罚跳过这个合法操作。
+				if err := recordEvent(eventDone, cfg.WorkMinutes); err != nil {
+					log.Printf("记录完成工作期失败: %v", err)
+				}
 				mygo.RunOnMain(func() { a.showBreak(t.Break) })
 			},
 			func() { mygo.RunOnMain(a.hideBreak) },
@@ -138,6 +149,7 @@ func (a *app) runTimer(ctx context.Context) {
 func (a *app) setupTray() {
 	menu := mygo.NewMenu([]*mygo.MenuItem{
 		{Label: locales.Settings(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
+		{Label: locales.Stats(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openStats() }},
 		mygo.Separator(),
 		{Label: locales.Quit(), Role: mygo.RoleQuit},
 	})
@@ -154,6 +166,11 @@ func (a *app) setupTray() {
 }
 
 func main() {
+	// stats 是只读子命令，在 MyGo 应用启动前运行；输出不混入托盘日志。
+	if len(os.Args) > 1 && os.Args[1] == "stats" {
+		os.Exit(runStatsCLI(os.Args[2:]))
+	}
+
 	// 命令行兼容：旧版的 -d/--daemon 与 -f/--fg 不再改变行为，
 	// 保留参数避免老脚本报错；--help 打印用法。
 	for _, arg := range os.Args[1:] {
@@ -163,6 +180,7 @@ func main() {
 			fmt.Println("  -d, --daemon  已废弃，程序始终前台运行")
 			fmt.Println("  -f, --fg      已废弃，程序始终前台运行")
 			fmt.Println("  -h, --help    显示本帮助")
+			fmt.Println("  stats [today|week|all]  显示统计（只读）")
 			return
 		}
 	}
