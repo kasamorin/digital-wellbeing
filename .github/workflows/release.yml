@@ -130,7 +130,12 @@ jobs:
         run: |
           cd archpkg-input
           cp PKGBUILD-x86_64 PKGBUILD
+          # 容器内以非 root 的 builder 跑 makepkg；结束后把挂载目录属主还给
+          # runner 用户，否则宿主写 .sha256 会 Permission denied。
+          HOST_UID="$(id -u)"
+          HOST_GID="$(id -g)"
           docker run --rm -v "$PWD:/work" -w /work \
+            -e HOST_UID="$HOST_UID" -e HOST_GID="$HOST_GID" \
             archlinux:base-devel bash -c '
               set -e
               useradd -m builder
@@ -138,6 +143,7 @@ jobs:
               # makepkg 拒绝以 root 运行；package() 只复制 tarball 内容，
               # 因此 --nodeps 就够，不需要在容器里安装 gtk3。
               su builder -c "cd /work && makepkg --nodeps --noconfirm --clean"
+              chown -R "$HOST_UID:$HOST_GID" /work
               chmod a+r /work/*.pkg.tar.zst
             '
           pkg=$(ls ./*.pkg.tar.zst)
