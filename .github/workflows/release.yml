@@ -1,4 +1,4 @@
-# Release workflow — 打 v* tag 时构建多架构产物并发布。
+# Release workflow — 打 v* tag 时先校验版本，再构建多架构产物并发布。
 # MyGo 一次产出 deb/rpm/PKGBUILD/通用 tarball；Gentoo 另外需要 vendor tarball。
 name: Release
 
@@ -11,8 +11,36 @@ permissions:
   contents: write
 
 jobs:
+  # tag、mygo.json 与 ebuild 文件名必须一致，否则 Release 资产名会和 tag 错位。
+  check-version:
+    name: Check version consistency
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Compare tag, mygo.json and ebuild
+        run: |
+          set -eu
+          tag="${GITHUB_REF_NAME#v}"
+          mygo_version=$(python3 -c 'import json; print(json.load(open("mygo.json"))["version"])')
+          ebuilds=(gentoo/app-misc/digital-wellbeing/digital-wellbeing-*.ebuild)
+          if [ ! -f "${ebuilds[0]}" ] || [ "${#ebuilds[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one ebuild, found ${#ebuilds[@]}"
+            exit 1
+          fi
+          ebuild_version="${ebuilds[0]##*/digital-wellbeing-}"
+          ebuild_version="${ebuild_version%.ebuild}"
+          printf 'tag=%s mygo.json=%s ebuild=%s\n' "$tag" "$mygo_version" "$ebuild_version"
+          if [ "$tag" != "$mygo_version" ] || [ "$tag" != "$ebuild_version" ]; then
+            echo "::error::Version mismatch: tag=$tag mygo.json=$mygo_version ebuild=$ebuild_version"
+            exit 1
+          fi
+
   build:
     name: Build ${{ matrix.arch }}
+    needs: [check-version]
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -26,9 +54,9 @@ jobs:
             platform: linux/arm64
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
           cache: true
@@ -70,7 +98,7 @@ jobs:
             fi
           done
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: build-${{ matrix.arch }}
           path: |
@@ -88,11 +116,12 @@ jobs:
 
   vendor:
     name: Gentoo vendor tarball
+    needs: [check-version]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: go.mod
           cache: true
@@ -108,7 +137,7 @@ jobs:
             --file "${SRC}-vendor.tar.xz" vendor
           sha256sum "${SRC}-vendor.tar.xz" > "${SRC}-vendor.tar.xz.sha256"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: gentoo-vendor
           path: |
@@ -120,13 +149,13 @@ jobs:
     needs: [build, vendor]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8.0.2
         with:
           path: dist
           merge-multiple: true
 
       - name: Create release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3.0.5
         with:
           files: dist/*
           generate_release_notes: true
