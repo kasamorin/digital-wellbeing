@@ -2,7 +2,7 @@
 
 This file provides guidance to AI coding agents working on this repository.
 `main` is the Go + MyGo implementation; the old C/C++ version is preserved only
-in the `v1.x` tags and Git history. The current release is `2.2.0` on
+in the `v1.x` tags and Git history. The current release is `2.3.0` on
 MyGo v1.0.0-beta.11. The project is a pomodoro break reminder: describe it by
 what it does, not by the UI toolkit it happens to use.
 
@@ -30,7 +30,8 @@ what it does, not by the UI toolkit it happens to use.
 - Do not submit to AUR. Other distributions are not officially packaged;
   users may build from the generic tarball or from source.
 - Releases are built by GitHub Actions from `v*` tags, on `main` only. Current
-  version is `2.2.0`; `mygo.json`, the ebuild filename and the tag must agree.
+  version is `2.3.0`; `mygo.json`, the ebuild filename and the tag must agree.
+  The release workflow also verifies that the tag commit is an ancestor of `main`.
   Do not install Docker locally or reproduce packaging in containers.
 - Gentoo support means an in-tree ebuild, not merely a generic tarball.
   Nix packaging is explicitly out of scope: users package it themselves.
@@ -178,13 +179,15 @@ with `go tool mygo i18n check .`. The CLI selects Chinese from the `zh` prefix o
 
 ### Packaging
 
-- Current version: `2.2.0` (`mygo.json` and the ebuild filename must agree).
+- Current version: `2.3.0` (`mygo.json` and the ebuild filename must agree).
 - `mygo.json`: app metadata, i18n directory and Linux formats (`deb`, `rpm`,
   `pkgbuild`; the generic tarball is always written by MyGo). Windows are hosted
   with `webview: false`.
-- `.github/workflows/release.yml`: version check, dual-arch build with GTK 4
-  installed, `archpkg` job producing a pacman-installable `.pkg.tar.zst`, vendor
-  tarball job and release publishing. All assets get `.sha256` files.
+- `.github/workflows/ci.yml`: gofmt, tests, vet, MyGo checks and build on pushes
+  to `main` and PRs targeting `main`.
+- `.github/workflows/release.yml`: version and tag-source check, dual-arch build
+  with GTK 4 installed, `archpkg` job producing a pacman-installable `.pkg.tar.zst`,
+  vendor tarball job and release publishing. All assets get `.sha256` files.
 - `gentoo/app-misc/digital-wellbeing/*.ebuild`: `go-module.eclass`, offline
   vendor tarball, GTK4 runtime dependency (`x11-libs/gtk+:4`).
 - `digital-wellbeing.desktop` and `resources/icon.png`: desktop entry and icon.

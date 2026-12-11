@@ -1,25 +1,26 @@
 # 打包与发布说明
 
-本文说明 Go/MyGo 版本的产物名称、如何校验，以及各发行版怎么接入。
-当前稳定版为 **2.2.0**。发布流水线定义在 `.github/workflows/release.yml`，
-推送 `v*` tag 时触发。版本以 `mygo.json`、ebuild 文件名和 tag 三者一致为准。
+本文说明 Go/MyGo 版本的产物名称、校验方式以及各发行版接入方式。
+当前稳定版为 **2.3.0**。常规检查定义在 `.github/workflows/ci.yml`，发布流水线定义在
+`.github/workflows/release.yml`，推送 `v*` tag 时触发。版本以 `mygo.json`、ebuild
+文件名和 tag 三者一致为准，且 tag 指向的提交必须来自 `main`。
 
 ## 一次 Release 会产出什么
 
 `mygo build` 对每个平台生成：
 
-| 产物 | 文件名示例（2.2.0 / x86_64） | 说明 |
+| 产物 | 文件名示例（2.3.0 / x86_64） | 说明 |
 |------|------------------------------|------|
-| 通用压缩包 | `digital-wellbeing-2.2.0-linux-amd64.tar.gz` | 跨发行版便携包 |
+| 通用压缩包 | `digital-wellbeing-2.3.0-linux-amd64.tar.gz` | 跨发行版便携包 |
 | 配套安装脚本 | `install.sh` | **不在 tarball 内**，由 Release 单独提供 |
-| Debian 包 | `digital-wellbeing_2.2.0_amd64.deb` | Debian / Ubuntu |
-| RPM 包 | `digital-wellbeing-2.2.0-1.x86_64.rpm` | Fedora / RHEL 系 |
+| Debian 包 | `digital-wellbeing_2.3.0_amd64.deb` | Debian / Ubuntu |
+| RPM 包 | `digital-wellbeing-2.3.0-1.x86_64.rpm` | Fedora / RHEL 系 |
 | PKGBUILD | `PKGBUILD-x86_64` | Arch Linux 自行用 `makepkg` 构建时使用 |
 | 图标 | `digital-wellbeing-256x256.png`、`digital-wellbeing-512x512.png` | PKGBUILD 的 `source` 所需 |
-| Arch 安装包 | `digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst` | 由 CI 调用 `makepkg` 生成，可直接 `pacman -U` |
-| Gentoo vendor 包 | `digital-wellbeing-2.2.0-vendor.tar.xz` | ebuild 离线构建 Go 依赖 |
+| Arch 安装包 | `digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst` | 由 CI 调用 `makepkg` 生成，可直接 `pacman -U` |
+| Gentoo vendor 包 | `digital-wellbeing-2.3.0-vendor.tar.xz` | ebuild 离线构建 Go 依赖 |
 
-aarch64 对应 `digital-wellbeing-2.2.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch64`；
+aarch64 对应 `digital-wellbeing-2.3.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch64`；
 不生成 aarch64 的 `.pkg.tar.zst`，因为 Arch Linux 官方上游只发布 x86_64。
 输出目录为 `build/linux-amd64/` 或 `build/linux-arm64/`。工作流把产物拷到仓库根目录，
 逐个生成 `.sha256`，再以 `build-x86_64` / `build-aarch64` artifact 上传。
@@ -27,8 +28,12 @@ aarch64 对应 `digital-wellbeing-2.2.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch6
 
 ### 工作流结构
 
+- `ci`：`push` 到 `main` 以及针对 `main` 的 PR 都会触发。依次运行 gofmt、
+  `go test ./...`、`go vet ./...`、`go tool mygo vet .`、`go tool mygo i18n check .`
+  和 `go build`。它只做检查，不产出 Release 资产。
 - `check-version`：比对 tag、`mygo.json` 的 `version` 和 ebuild 文件名，三者必须一致；
-  build / vendor / archpkg 都依赖它，版本错位时不会浪费构建。
+  同时用 `git merge-base --is-ancestor` 确认 tag 指向的提交是 `main` 的祖先，
+  防止从其他分支发版。build / vendor / archpkg 都依赖它，校验失败时不会浪费构建。
 - `build`：双架构 `go tool mygo build`。runner 安装 `libgtk-4-1` 作为窗口宿主运行库。
   收集 tarball / deb / rpm / PKGBUILD / 图标 / `install.sh` 及各自 `.sha256`。
 - `archpkg`：下载 `build-x86_64` artifact，在 `archlinux:base-devel` 容器里对
@@ -57,7 +62,7 @@ go tool mygo build -platform linux/amd64
 ```bash
 cd build/linux-amd64
 makepkg -si
-# 或只生成 digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst：makepkg
+# 或只生成 digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst：makepkg
 ```
 
 本地不会自动生成 `.pkg.tar.zst`，这一步由 Release 的 `archpkg` job 完成。
@@ -68,8 +73,8 @@ makepkg -si
 每个资产都有同名 `.sha256`：
 
 ```bash
-sha256sum -c digital-wellbeing-2.2.0-linux-amd64.tar.gz.sha256
-sha256sum -c digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst.sha256
+sha256sum -c digital-wellbeing-2.3.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst.sha256
 sha256sum -c install.sh.sha256
 ```
 
@@ -82,10 +87,10 @@ Gentoo 的 vendor tarball 由 ebuild 的 `SRC_URI` 声明，Portage 会用 Manif
 
 ### Arch Linux
 
-推荐直接安装 Release 中的 `digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst`：
+推荐直接安装 Release 中的 `digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst`：
 
 ```bash
-sudo pacman -U ./digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst
 ```
 
 如果想自己构建，下载 `PKGBUILD-x86_64`、同架构 tarball 和两张图标到同一目录，

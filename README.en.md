@@ -9,7 +9,9 @@ A lightweight pomodoro-style break reminder that helps you focus and take regula
 breaks, with per-day focus statistics.
 
 > **Note:** This project is entirely developed by AI. The current stable release is
-> **v2.2.0**. The old C/C++ implementation is preserved in the `v1.x` tags and Git history.
+> **v2.3.0**. The old C/C++ implementation is preserved in the `v1.x` tags and Git history.
+> v2.3.0 adds automated checks for pushes and pull requests, and enforces that release
+> tags point to commits on `main`.
 
 ## How it works
 
@@ -43,16 +45,16 @@ fails. A feature is welcome only when it helps both sides.
 
 | Arch | Tarball |
 |------|---------|
-| x86_64 | `digital-wellbeing-2.2.0-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.2.0-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.3.0-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.3.0-linux-arm64.tar.gz` |
 
 **`install.sh` is a separate companion asset in the Release, not a file inside the
 tarball.** Download the matching `.tar.gz` and `install.sh` into the same directory:
 
 ```bash
-sha256sum -c digital-wellbeing-2.2.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.3.0-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.2.0-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.3.0-linux-amd64.tar.gz
 ```
 
 If `install.sh` and the tarball are in the same directory, plain `sh install.sh`
@@ -64,22 +66,22 @@ Use `sh install.sh --uninstall` to remove it.
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.2.0_amd64.deb
+sudo apt install ./digital-wellbeing_2.3.0_amd64.deb
 ```
 
 ### Fedora / RHEL-like
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.2.0-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.3.0-1.x86_64.rpm
 ```
 
 ### Arch Linux (recommended: install the Release package)
 
-Releases provide `digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst` for direct installation:
+Releases provide `digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst` for direct installation:
 
 ```bash
-sha256sum -c digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst
+sha256sum -c digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst
 ```
 
 CI builds it by running `makepkg` on the packaging config inside an
@@ -102,7 +104,7 @@ tarball on aarch64: Arch Linux upstream only ships x86_64 packages.
 
 ### Gentoo
 
-An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.2.0.ebuild`.
+An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.0.ebuild`.
 Copy it into a local overlay; Portage fetches the vendor tarball from the release:
 
 ```bash
@@ -223,7 +225,8 @@ go tool mygo generate .     # regenerate locales/catalog_gen.go
 | `resources/` | Tray icon and packaging icon |
 | `mygo.json` | MyGo metadata and package formats |
 | `gentoo/` | Gentoo ebuild |
-| `.github/workflows/release.yml` | Dual-arch build, Arch package and release on tags |
+| `.github/workflows/ci.yml` | Format, tests, static checks and build on pushes/PRs to main |
+| `.github/workflows/release.yml` | Builds dual-arch assets and the Arch package after verifying tag source and version |
 
 See [`docs/PACKAGING.md`](docs/PACKAGING.md) for packaging details.
 
@@ -236,10 +239,11 @@ go tool mygo vet .          # MyGo UI lifetime checks
 gofmt -l .                  # formatting check
 ```
 
-When porting code from MyGo 0.x, use `go tool mygo migrate-ui .` to preview and
-`go tool mygo migrate-ui -write .` to apply mechanical rewrites, then handle
-signals and drawing APIs by hand. Commit messages follow `feat:` / `fix:` / `docs:`.
-Agent instructions are in `AGENTS.md`.
+Pushes to `main` and pull requests targeting `main` automatically run the same
+checks and report status before merge. When porting code from MyGo 0.x, use
+`go tool mygo migrate-ui .` to preview and `go tool mygo migrate-ui -write .` to
+apply mechanical rewrites, then handle signals and drawing APIs by hand. Commit
+messages follow `feat:` / `fix:` / `docs:`. Agent instructions are in `AGENTS.md`.
 
 ## License
 

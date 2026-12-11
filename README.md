@@ -7,7 +7,8 @@
 
 一个轻量级的番茄工作法休息提醒工具，帮你专注工作、按时休息，并统计每天的专注时长。
 
-> **注意：** 本项目完全由 AI 开发。当前稳定版为 **v2.2.0**。旧 C/C++ 实现保留在 `v1.x` tag 与 Git 历史中。
+> **注意：** 本项目完全由 AI 开发。当前稳定版为 **v2.3.0**。旧 C/C++ 实现保留在 `v1.x` tag 与 Git 历史中。
+> v2.3.0 增加 push/PR 的自动检查，并在发布流程中强制 tag 来自 `main`。
 
 ## 工作原理
 
@@ -39,16 +40,16 @@ KISS 有两层含义：开发层保持模块清晰、标准化、易维护；使
 
 | 架构 | 压缩包 |
 |------|--------|
-| x86_64 | `digital-wellbeing-2.2.0-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.2.0-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.3.0-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.3.0-linux-arm64.tar.gz` |
 
 **`install.sh` 是 Release 中单独提供的配套脚本，不在压缩包内部。** 请把对应架构的
 `.tar.gz` 和 `install.sh` 下载到同一目录，然后：
 
 ```bash
-sha256sum -c digital-wellbeing-2.2.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.3.0-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.2.0-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.3.0-linux-amd64.tar.gz
 ```
 
 如果 `install.sh` 和压缩包在同一目录，直接 `sh install.sh` 也会自动识别当前机器架构。
@@ -58,22 +59,22 @@ sh install.sh ./digital-wellbeing-2.2.0-linux-amd64.tar.gz
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.2.0_amd64.deb
+sudo apt install ./digital-wellbeing_2.3.0_amd64.deb
 ```
 
 ### Fedora / RHEL 系
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.2.0-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.3.0-1.x86_64.rpm
 ```
 
 ### Arch Linux（推荐：直接安装 Release 包）
 
-Release 提供 x86_64 的 `digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst`，可直接安装：
+Release 提供 x86_64 的 `digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst`，可直接安装：
 
 ```bash
-sha256sum -c digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst
+sha256sum -c digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst
 ```
 
 包在 CI 中用 `archlinux:base-devel` 容器对打包配置执行 `makepkg` 得到，
@@ -94,7 +95,7 @@ Arch Linux 官方上游只发布 x86_64 包。
 
 ### Gentoo
 
-仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.2.0.ebuild`。
+仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.0.ebuild`。
 把它放进本地 overlay，再让 Portage 从 Release 自动获取 vendor tarball：
 
 ```bash
@@ -200,7 +201,8 @@ go tool mygo generate .     # 重新生成 locales/catalog_gen.go
 | `resources/` | 托盘图标与打包用应用图标 |
 | `mygo.json` | MyGo 应用元数据与打包格式 |
 | `gentoo/` | Gentoo ebuild |
-| `.github/workflows/release.yml` | 打 tag 后构建双架构产物、Arch 安装包并发布 |
+| `.github/workflows/ci.yml` | push/PR 到 main 的格式、测试、静态检查与构建 |
+| `.github/workflows/release.yml` | 校验 tag 来源与版本后构建双架构产物、Arch 安装包并发布 |
 
 更多打包细节见 [`docs/PACKAGING.md`](docs/PACKAGING.md)。
 
@@ -213,6 +215,7 @@ go tool mygo vet .          # MyGo UI 生命周期检查
 gofmt -l .                  # 格式检查
 ```
 
+推送到 `main` 或针对 `main` 的 PR 会自动运行同一组检查，并在合并前给出状态。
 从 MyGo 0.x 迁移代码时可用 `go tool mygo migrate-ui .` 预览、`go tool mygo migrate-ui -write .` 应用机械改写，
 再人工处理信号化和绘制 API。提交信息沿用 `feat:` / `fix:` / `docs:` 约定。AI agent 说明见 `AGENTS.md`。
 
