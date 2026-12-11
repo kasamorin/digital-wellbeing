@@ -38,7 +38,9 @@ func In(locale string) Messages { return Messages{locale} }
 // in the language the app shows.
 //
 // Heading of the fullscreen break overlay.
-func TakeABreak() string { return In(i18n.Locale()).TakeABreak() }
+func TakeABreak() string {
+	return i18n.Say(func(l string) string { return In(l).TakeABreak() })
+}
 
 // TakeABreak says "Take a break"
 // in the language of msgs.
@@ -52,7 +54,9 @@ func (msgs Messages) TakeABreak() string {
 // in the language the app shows.
 //
 // Button that dismisses the break overlay early.
-func SkipBreak() string { return In(i18n.Locale()).SkipBreak() }
+func SkipBreak() string {
+	return i18n.Say(func(l string) string { return In(l).SkipBreak() })
+}
 
 // SkipBreak says "Skip Break"
 // in the language of msgs.
@@ -66,7 +70,9 @@ func (msgs Messages) SkipBreak() string {
 // in the language the app shows.
 //
 // Hint shown below the skip button.
-func PressEscToSkip() string { return In(i18n.Locale()).PressEscToSkip() }
+func PressEscToSkip() string {
+	return i18n.Say(func(l string) string { return In(l).PressEscToSkip() })
+}
 
 // PressEscToSkip says "Press Esc to skip"
 // in the language of msgs.
@@ -80,7 +86,9 @@ func (msgs Messages) PressEscToSkip() string {
 // in the language the app shows.
 //
 // Body of the desktop notification sent five minutes before the break.
-func FiveMinutesUntilBreak() string { return In(i18n.Locale()).FiveMinutesUntilBreak() }
+func FiveMinutesUntilBreak() string {
+	return i18n.Say(func(l string) string { return In(l).FiveMinutesUntilBreak() })
+}
 
 // FiveMinutesUntilBreak says "5 minutes until break time"
 // in the language of msgs.
@@ -94,7 +102,9 @@ func (msgs Messages) FiveMinutesUntilBreak() string {
 // in the language the app shows.
 //
 // Tray menu item that ends the break reminder.
-func Quit() string { return In(i18n.Locale()).Quit() }
+func Quit() string {
+	return i18n.Say(func(l string) string { return In(l).Quit() })
+}
 
 // Quit says "Quit"
 // in the language of msgs.
@@ -108,7 +118,9 @@ func (msgs Messages) Quit() string {
 // in the language the app shows.
 //
 // Tray menu item that opens the settings window.
-func Settings() string { return In(i18n.Locale()).Settings() }
+func Settings() string {
+	return i18n.Say(func(l string) string { return In(l).Settings() })
+}
 
 // Settings says "Settings..."
 // in the language of msgs.
@@ -122,7 +134,9 @@ func (msgs Messages) Settings() string {
 // in the language the app shows.
 //
 // Label of the work duration field in settings.
-func WorkMinutes() string { return In(i18n.Locale()).WorkMinutes() }
+func WorkMinutes() string {
+	return i18n.Say(func(l string) string { return In(l).WorkMinutes() })
+}
 
 // WorkMinutes says "Work (min)"
 // in the language of msgs.
@@ -136,7 +150,9 @@ func (msgs Messages) WorkMinutes() string {
 // in the language the app shows.
 //
 // Label of the break duration field in settings.
-func BreakMinutes() string { return In(i18n.Locale()).BreakMinutes() }
+func BreakMinutes() string {
+	return i18n.Say(func(l string) string { return In(l).BreakMinutes() })
+}
 
 // BreakMinutes says "Break (min)"
 // in the language of msgs.
@@ -150,7 +166,9 @@ func (msgs Messages) BreakMinutes() string {
 // in the language the app shows.
 //
 // Toggle for launching the app at login.
-func StartAtLogin() string { return In(i18n.Locale()).StartAtLogin() }
+func StartAtLogin() string {
+	return i18n.Say(func(l string) string { return In(l).StartAtLogin() })
+}
 
 // StartAtLogin says "Start at login"
 // in the language of msgs.
@@ -164,7 +182,9 @@ func (msgs Messages) StartAtLogin() string {
 // in the language the app shows.
 //
 // Label of the language picker in settings.
-func Language() string { return In(i18n.Locale()).Language() }
+func Language() string {
+	return i18n.Say(func(l string) string { return In(l).Language() })
+}
 
 // Language says "Language"
 // in the language of msgs.
@@ -178,7 +198,9 @@ func (msgs Messages) Language() string {
 // in the language the app shows.
 //
 // Language option that follows the system preference.
-func SystemLanguage() string { return In(i18n.Locale()).SystemLanguage() }
+func SystemLanguage() string {
+	return i18n.Say(func(l string) string { return In(l).SystemLanguage() })
+}
 
 // SystemLanguage says "System"
 // in the language of msgs.
@@ -192,7 +214,9 @@ func (msgs Messages) SystemLanguage() string {
 // in the language the app shows.
 //
 // Language option for English.
-func EnglishLanguage() string { return In(i18n.Locale()).EnglishLanguage() }
+func EnglishLanguage() string {
+	return i18n.Say(func(l string) string { return In(l).EnglishLanguage() })
+}
 
 // EnglishLanguage says "English"
 // in the language of msgs.
@@ -206,7 +230,9 @@ func (msgs Messages) EnglishLanguage() string {
 // in the language the app shows.
 //
 // Language option for Simplified Chinese.
-func ChineseLanguage() string { return In(i18n.Locale()).ChineseLanguage() }
+func ChineseLanguage() string {
+	return i18n.Say(func(l string) string { return In(l).ChineseLanguage() })
+}
 
 // ChineseLanguage says "简体中文"
 // in the language of msgs.
@@ -220,7 +246,9 @@ func (msgs Messages) ChineseLanguage() string {
 // in the language the app shows.
 //
 // Hint shown in the settings window.
-func ChangesNextCycle() string { return In(i18n.Locale()).ChangesNextCycle() }
+func ChangesNextCycle() string {
+	return i18n.Say(func(l string) string { return In(l).ChangesNextCycle() })
+}
 
 // ChangesNextCycle says "Duration changes apply from the next work period."
 // in the language of msgs.
@@ -234,7 +262,9 @@ func (msgs Messages) ChangesNextCycle() string {
 // in the language the app shows.
 //
 // Button that saves settings.
-func Save() string { return In(i18n.Locale()).Save() }
+func Save() string {
+	return i18n.Say(func(l string) string { return In(l).Save() })
+}
 
 // Save says "Save"
 // in the language of msgs.
@@ -248,7 +278,9 @@ func (msgs Messages) Save() string {
 // in the language the app shows.
 //
 // Button that closes settings without saving.
-func Cancel() string { return In(i18n.Locale()).Cancel() }
+func Cancel() string {
+	return i18n.Say(func(l string) string { return In(l).Cancel() })
+}
 
 // Cancel says "Cancel"
 // in the language of msgs.
@@ -262,7 +294,9 @@ func (msgs Messages) Cancel() string {
 // in the language the app shows.
 //
 // Error shown when a duration field is invalid.
-func InvalidMinutes() string { return In(i18n.Locale()).InvalidMinutes() }
+func InvalidMinutes() string {
+	return i18n.Say(func(l string) string { return In(l).InvalidMinutes() })
+}
 
 // InvalidMinutes says "Enter a whole number between 1 and 1440."
 // in the language of msgs.
@@ -276,7 +310,9 @@ func (msgs Messages) InvalidMinutes() string {
 // in the language the app shows.
 //
 // Error shown when writing settings fails.
-func SaveFailed() string { return In(i18n.Locale()).SaveFailed() }
+func SaveFailed() string {
+	return i18n.Say(func(l string) string { return In(l).SaveFailed() })
+}
 
 // SaveFailed says "Could not save settings. Check the log for details."
 // in the language of msgs.
@@ -290,7 +326,9 @@ func (msgs Messages) SaveFailed() string {
 // in the language the app shows.
 //
 // Tray menu item that opens the statistics window.
-func Stats() string { return In(i18n.Locale()).Stats() }
+func Stats() string {
+	return i18n.Say(func(l string) string { return In(l).Stats() })
+}
 
 // Stats says "Statistics..."
 // in the language of msgs.
@@ -304,7 +342,9 @@ func (msgs Messages) Stats() string {
 // in the language the app shows.
 //
 // Title of the statistics window.
-func StatsTitle() string { return In(i18n.Locale()).StatsTitle() }
+func StatsTitle() string {
+	return i18n.Say(func(l string) string { return In(l).StatsTitle() })
+}
 
 // StatsTitle says "Statistics"
 // in the language of msgs.
@@ -318,7 +358,9 @@ func (msgs Messages) StatsTitle() string {
 // in the language the app shows.
 //
 // Label of today's summary card.
-func StatsToday() string { return In(i18n.Locale()).StatsToday() }
+func StatsToday() string {
+	return i18n.Say(func(l string) string { return In(l).StatsToday() })
+}
 
 // StatsToday says "Today"
 // in the language of msgs.
@@ -332,7 +374,9 @@ func (msgs Messages) StatsToday() string {
 // in the language the app shows.
 //
 // Label of the card counting focused minutes today.
-func StatsFocus() string { return In(i18n.Locale()).StatsFocus() }
+func StatsFocus() string {
+	return i18n.Say(func(l string) string { return In(l).StatsFocus() })
+}
 
 // StatsFocus says "Focus"
 // in the language of msgs.
@@ -346,7 +390,9 @@ func (msgs Messages) StatsFocus() string {
 // in the language the app shows.
 //
 // Label of focused minutes in the CLI output.
-func StatsFocusMinutes() string { return In(i18n.Locale()).StatsFocusMinutes() }
+func StatsFocusMinutes() string {
+	return i18n.Say(func(l string) string { return In(l).StatsFocusMinutes() })
+}
 
 // StatsFocusMinutes says "Focus minutes"
 // in the language of msgs.
@@ -360,7 +406,9 @@ func (msgs Messages) StatsFocusMinutes() string {
 // in the language the app shows.
 //
 // Label of skipped breaks, used in cards, tables and CLI.
-func StatsSkipped() string { return In(i18n.Locale()).StatsSkipped() }
+func StatsSkipped() string {
+	return i18n.Say(func(l string) string { return In(l).StatsSkipped() })
+}
 
 // StatsSkipped says "Skipped"
 // in the language of msgs.
@@ -374,7 +422,9 @@ func (msgs Messages) StatsSkipped() string {
 // in the language the app shows.
 //
 // Heading above the bar chart.
-func StatsChartTitle() string { return In(i18n.Locale()).StatsChartTitle() }
+func StatsChartTitle() string {
+	return i18n.Say(func(l string) string { return In(l).StatsChartTitle() })
+}
 
 // StatsChartTitle says "Last 14 days"
 // in the language of msgs.
@@ -388,7 +438,9 @@ func (msgs Messages) StatsChartTitle() string {
 // in the language the app shows.
 //
 // Heading above the per-day table.
-func StatsDetailTitle() string { return In(i18n.Locale()).StatsDetailTitle() }
+func StatsDetailTitle() string {
+	return i18n.Say(func(l string) string { return In(l).StatsDetailTitle() })
+}
 
 // StatsDetailTitle says "Daily detail"
 // in the language of msgs.
@@ -402,7 +454,9 @@ func (msgs Messages) StatsDetailTitle() string {
 // in the language the app shows.
 //
 // Date column of the statistics table.
-func StatsDate() string { return In(i18n.Locale()).StatsDate() }
+func StatsDate() string {
+	return i18n.Say(func(l string) string { return In(l).StatsDate() })
+}
 
 // StatsDate says "Date"
 // in the language of msgs.
@@ -416,7 +470,9 @@ func (msgs Messages) StatsDate() string {
 // in the language the app shows.
 //
 // Column counting finished work periods, used in the table and CLI.
-func StatsCompleted() string { return In(i18n.Locale()).StatsCompleted() }
+func StatsCompleted() string {
+	return i18n.Say(func(l string) string { return In(l).StatsCompleted() })
+}
 
 // StatsCompleted says "Completed"
 // in the language of msgs.
@@ -430,7 +486,9 @@ func (msgs Messages) StatsCompleted() string {
 // in the language the app shows.
 //
 // Minutes column of the statistics table.
-func StatsMinutes() string { return In(i18n.Locale()).StatsMinutes() }
+func StatsMinutes() string {
+	return i18n.Say(func(l string) string { return In(l).StatsMinutes() })
+}
 
 // StatsMinutes says "Minutes"
 // in the language of msgs.
@@ -444,7 +502,9 @@ func (msgs Messages) StatsMinutes() string {
 // in the language the app shows.
 //
 // Label of the summary row in the statistics table.
-func StatsTotal() string { return In(i18n.Locale()).StatsTotal() }
+func StatsTotal() string {
+	return i18n.Say(func(l string) string { return In(l).StatsTotal() })
+}
 
 // StatsTotal says "Total"
 // in the language of msgs.
@@ -458,7 +518,9 @@ func (msgs Messages) StatsTotal() string {
 // in the language the app shows.
 //
 // Usage line printed when the stats command is invalid.
-func StatsUsage() string { return In(i18n.Locale()).StatsUsage() }
+func StatsUsage() string {
+	return i18n.Say(func(l string) string { return In(l).StatsUsage() })
+}
 
 // StatsUsage says "Usage: digital-wellbeing stats [today|week|all]"
 // in the language of msgs.
@@ -472,7 +534,9 @@ func (msgs Messages) StatsUsage() string {
 // in the language the app shows.
 //
 // Error printed when the CLI cannot read the history file.
-func StatsReadFailed() string { return In(i18n.Locale()).StatsReadFailed() }
+func StatsReadFailed() string {
+	return i18n.Say(func(l string) string { return In(l).StatsReadFailed() })
+}
 
 // StatsReadFailed says "Could not read statistics. Check the log for details."
 // in the language of msgs.

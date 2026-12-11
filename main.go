@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/kasamorin/digital-wellbeing/locales"
@@ -22,8 +23,8 @@ import (
 //go:embed resources/tray.png
 var trayIcon []byte
 
-// app 保存所有可变状态。MyGo 在主线程调用 view；计时 goroutine 只通过
-// mygo.RunOnMain 修改 UI 状态，避免数据竞争。
+// app 保存所有可变状态。MyGo 1.0 的 view 只在开窗时运行一次，倒计时因此
+// 放进信号里；计时 goroutine 通过 RunOnMain 更新信号，避免数据竞争。
 type app struct {
 	// mu 保护配置：计时 goroutine 读快照，设置窗口在主线程写回。
 	mu  sync.RWMutex
@@ -36,40 +37,73 @@ type app struct {
 	statsWin    *mygo.Window
 	stats       *statsState
 
-	// 休息截止时间在主线程设置，view 据此算出剩余秒数。
+	// 休息截止时间在主线程设置，倒计时信号由 ticker 按秒更新。
 	// 用时间点而不是逐秒递减，窗口重绘早晚都不会让倒计时漂移。
 	breakEndsAt time.Time
+	countdown   *ui.Signal[string]
+	tickStop    chan struct{}
 	cancel      context.CancelFunc
 }
 
-// view 构建全屏覆盖层。MyGo 在输入事件和 c.After 触发时重建界面，
-// 因此倒计时每帧都从 breakEndsAt 重新计算。
-func (a *app) view(c *ui.Context) {
-	t := c.Theme()
+// view 构建全屏覆盖层。窗口只创建一次；倒计时文本绑定到 countdown 信号，
+// 每次信号变化只更新那一个 Text，不重建整棵树。
+func (a *app) view() {
+	ui.Column().Style(
+		s.Width(s.Fill),
+		s.Height(s.Fill),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Gap(24),
+		s.Padding(48),
+	).Children(func() {
+		ui.Text(locales.TakeABreak()).Style(s.FontSize(28))
+		ui.Text(a.countdown).Style(s.FontSize(96), s.FontWeight(s.Bold))
+		ui.PrimaryButton(locales.SkipBreak()).OnClick(func() {
+			a.skipBreak()
+		})
+		ui.Text(locales.PressEscToSkip()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+	})
 
-	// 每秒重绘一次让倒计时走动。c.After 只在 view 内调用，
-	// 由 MyGo 管理生命周期，窗口隐藏后自动停止。
-	c.After(time.Second)
+	// Esc 与按钮等价：跳过休息。
+	ui.Shortcut(0, ui.KeyEscape, func() {
+		a.skipBreak()
+	})
+}
 
+// updateCountdown 按截止时间重算倒计时。只从主线程调用。
+func (a *app) updateCountdown() {
 	remaining := int(time.Until(a.breakEndsAt) / time.Second)
 	if remaining < 0 {
 		remaining = 0
 	}
-	countdown := fmt.Sprintf("%d:%02d", remaining/60, remaining%60)
+	a.countdown.Set(fmt.Sprintf("%d:%02d", remaining/60, remaining%60))
+}
 
-	ui.Column(c).Fill().Center().Gap(24).Padding(48).Children(func() {
-		ui.Text(c, locales.TakeABreak()).FontSize(28)
-		ui.Text(c, countdown).FontSize(96).Bold()
-		if ui.PrimaryButton(c, locales.SkipBreak()).Clicked() {
-			a.skipBreak()
-		}
-		ui.Text(c, locales.PressEscToSkip()).FontSize(13).TextColor(t.TextMuted)
-	})
-
-	// Esc 与按钮等价：跳过休息。
-	if c.Shortcut(0, ui.KeyEscape) {
-		a.skipBreak()
+// stopTicker 停止当前倒计时 ticker。只从主线程调用。
+func (a *app) stopTicker() {
+	if a.tickStop != nil {
+		close(a.tickStop)
+		a.tickStop = nil
 	}
+}
+
+// startTicker 每秒把倒计时更新 posted 回主线程。窗口隐藏或退出时会停止。
+func (a *app) startTicker() {
+	a.stopTicker()
+	stop := make(chan struct{})
+	a.tickStop = stop
+	go func() {
+		ticker := time.NewTicker(time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stop:
+				return
+			case <-ticker.C:
+				mygo.RunOnMain(a.updateCountdown)
+			}
+		}
+	}()
 }
 
 // skipBreak 记录一次跳过并隐藏覆盖层。
@@ -81,8 +115,9 @@ func (a *app) skipBreak() {
 	a.hideBreak()
 }
 
-// hideBreak 隐藏覆盖层；在窗口尚未创建时是空操作。
+// hideBreak 隐藏覆盖层并停止倒计时；在窗口尚未创建时是空操作。
 func (a *app) hideBreak() {
+	a.stopTicker()
 	if a.win != nil && a.win.IsVisible() {
 		a.win.Hide()
 	}
@@ -91,6 +126,7 @@ func (a *app) hideBreak() {
 // showBreak 在主线程进入休息期：记录截止时间并显示覆盖层。
 func (a *app) showBreak(d time.Duration) {
 	a.breakEndsAt = time.Now().Add(d)
+	a.updateCountdown()
 	if a.win == nil {
 		a.win = mygo.NewWindow(mygo.WindowOptions{
 			Title:        "Digital Wellbeing",
@@ -103,6 +139,7 @@ func (a *app) showBreak(d time.Duration) {
 	} else {
 		a.win.Show()
 	}
+	a.startTicker()
 }
 
 // notifyBreakSoon 发送"5 分钟后休息"通知。MyGo 的通知 API 可跨 goroutine 调用。
@@ -185,22 +222,21 @@ func main() {
 		}
 	}
 
+	// 单实例锁在 Run 之前取得：重复启动直接退出，避免两个计时器同时弹窗。
+	if !mygo.App.RequestSingleInstanceLock() {
+		return
+	}
+
 	cfg := LoadConfig()
 	log.Printf("启动 digital-wellbeing — %d 分钟工作，%d 分钟休息",
 		cfg.WorkMinutes, cfg.BreakMinutes)
 
-	a := &app{cfg: cfg}
+	a := &app{cfg: cfg, countdown: ui.NewSignal("0:00")}
 
 	// 覆盖层隐藏后 App 仍然运行；托盘负责退出。
 	mygo.App.OnWindowAllClosed(func() {})
 
 	mygo.App.WhenReady(func() {
-		// 单实例：重复启动直接退出，避免两个计时器同时弹窗。
-		if !mygo.App.RequestSingleInstanceLock() {
-			mygo.App.Quit()
-			return
-		}
-
 		a.setupTray()
 
 		// 自启动是用户设置项：首次运行时开启，之后尊重用户选择。
@@ -217,12 +253,12 @@ func main() {
 		go a.runTimer(ctx)
 	})
 
-	// MyGo 把 SIGINT/SIGTERM 接到 Quit 流程；退出前取消计时器，
-	// 避免 goroutine 在最后一刻再发通知。
+	// MyGo 把 SIGINT/SIGTERM 接到 Quit 流程；退出前停掉计时器和倒计时 ticker。
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
 		if a.cancel != nil {
 			a.cancel()
 		}
+		a.stopTicker()
 	})
 
 	if err := mygo.App.Run(); err != nil {

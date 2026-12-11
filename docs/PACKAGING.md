@@ -1,7 +1,9 @@
 # 打包与发布说明
 
 本文说明 Go/MyGo 版本的产物名称、如何校验，以及各发行版怎么接入。
-当前版本为 **2.1.0**，发布流水线定义在 `.github/workflows/release.yml`，
+`main` 当前稳定版为 **2.1.0**，基于 MyGo v0.11；`mygo-v1` 分支已整体迁移到
+**MyGo v1.0.0-beta.11**，尚未发布。发布时先提升 `mygo.json`、ebuild 文件名和 tag
+中的版本号，再重新生成全部资产。发布流水线定义在 `.github/workflows/release.yml`，
 推送 `v*` tag 时触发。
 
 ## 一次 Release 会产出什么
@@ -29,11 +31,12 @@ aarch64 对应 `digital-wellbeing-2.1.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch6
 
 - `check-version`：比对 tag、`mygo.json` 的 `version` 和 ebuild 文件名，三者必须一致；
   build / vendor / archpkg 都依赖它，版本错位时不会浪费构建。
-- `build`：双架构 `go tool mygo build`，收集 tarball / deb / rpm / PKGBUILD / 图标 /
-  `install.sh` 及各自 `.sha256`。
+- `build`：双架构 `go tool mygo build`。runner 安装 `libgtk-4-1`，因为 MyGo v1 的
+  原生 UI 在 Linux 上以 GTK 4 作为窗口宿主；不需要 WebKitGTK 或 cgo。收集
+  tarball / deb / rpm / PKGBUILD / 图标 / `install.sh` 及各自 `.sha256`。
 - `archpkg`：下载 `build-x86_64` artifact，在 `archlinux:base-devel` 容器里对
   MyGo 生成的 `PKGBUILD` 执行 `makepkg --nodeps --noconfirm --clean`。`package()` 只复制
-  tarball 内容，因此不需要在容器里装 `gtk3`；makepkg 拒绝 root，所以先建普通用户再用
+  tarball 内容，因此容器里不需要安装 `gtk4`；makepkg 拒绝 root，所以先建普通用户再用
   `su` 执行。产出 `.pkg.tar.zst` 和 `.sha256` 后作为 artifact 上传。
 - `vendor`：`go mod vendor` 并打成 `${P}-vendor.tar.xz`，供 Gentoo ebuild 离线构建。
 - `release`：合并全部 artifact，用 `softprops/action-gh-release` 发布；
@@ -49,7 +52,7 @@ go tool mygo build -platform linux/amd64
 # 产物在 build/linux-amd64/：tarball、install.sh、deb、rpm、PKGBUILD、图标
 ```
 
-交叉编译不需要 cgo：MyGo 原生 UI 通过 purego 在运行时 dlopen GTK3。
+交叉编译不需要 cgo：MyGo 原生 UI 运行时使用系统 GTK 4，不链接 WebKitGTK。
 重新构建全部 MyGo 格式不需要本机安装打包工具（MyGo 自己写 deb/rpm/归档）。
 
 本地 Arch 打包不需要额外下载任何东西，直接在构建目录执行：
@@ -99,7 +102,7 @@ ebuild 位于 `gentoo/app-misc/digital-wellbeing/`，使用 `go-module.eclass`�
 
 - `SRC_URI` 同时包含源码 tag 和 `${P}-vendor.tar.xz`
 - `src_compile` 用 `ego build`，不联网拉 Go 模块
-- `RDEPEND` 只有 `x11-libs/gtk+:3`
+- `RDEPEND` 为 `x11-libs/gtk+:4`，不依赖 WebKitGTK
 - 安装二进制、`.desktop` 和 32×32 图标
 
 关键字为 `~amd64 ~arm64`，普通 stable 系统需要 `package.accept_keywords` 或

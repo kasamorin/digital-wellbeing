@@ -5,17 +5,20 @@
 [![Release](https://img.shields.io/github/v/release/kasamorin/digital-wellbeing)](https://github.com/kasamorin/digital-wellbeing/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](COPYING)
 
-一个轻量级的番茄工作法休息提醒工具，使用 **Go + MyGo** 原生 UI（GTK3，无 WebView）。
+一个轻量级的番茄工作法休息提醒工具，使用 **Go + MyGo** 原生 UI 自绘，
+不依赖 WebView。Linux 上 MyGo v1 需要 GTK 4 作为窗口宿主，控件本身由
+MyGo 用 GPU 绘制，样式不受 GTK 主题限制。
 
-> **注意：** 本项目完全由 AI 开发。`main` 分支是 Go + MyGo 版本，当前稳定版为 **v2.1.0**；
-> 旧 C/C++ 实现保留在 `v1.x` tag 与 Git 历史中。
+> **注意：** 本项目完全由 AI 开发。`main` 分支当前稳定版为 **v2.1.0**（MyGo v0.11）。
+> `mygo-v1` 分支已整体迁移到 **MyGo v1.0.0-beta.11**，采用保留式、信号驱动的 UI，
+> 尚未发布；发布时会提升版本号并重新生成所有资产。旧 C/C++ 实现保留在 `v1.x` tag。
 
 ## 工作原理
 
 - **工作计时器**（默认 25 分钟）—— 专注时段，桌面无窗口
 - **预通知**：工作结束前 5 分钟通过 D-Bus 桌面通知提醒
 - **全屏休息覆盖窗口**：工作时间结束时弹出
-  - 大字号倒计时（MM:SS），按截止时间计算，不会漂移
+  - 大字号倒计时（MM:SS），按截止时间计算，不随重绘漂移
   - "跳过休息"按钮和 Esc 快捷键；跳过只关窗口，不影响周期
   - 始终置顶、不显示在任务栏（X11 下置顶有效，Wayland 由合成器决定）
 - 循环重复，直到从托盘退出或收到 SIGTERM/SIGINT
@@ -23,13 +26,15 @@
 - 首次运行自动写入 XDG 自启动项；之后尊重用户/系统的选择
 - **统计**：每次完成工作期、每次跳过休息都追加一条事件，可在 GUI 或 CLI 中查看
 
-KISS 原则：开发上保持模块清晰、标准化、易维护；使用上安装简单、界面够用、错误可读。
+KISS 有两层含义：开发层保持模块清晰、标准化、易维护；使用层做到安装简单、
+界面够用、错误可读。新增功能必须同时服务这两层。
 
 ## 依赖
 
-- **运行**：Linux 桌面，GTK3 运行库（`libgtk-3-0` / `gtk3`）、D-Bus 通知服务
+- **运行**：Linux 桌面，GTK 4 运行库（`libgtk-4-1` / `gtk4`）、D-Bus 通知服务
 - **从源码构建**：Go 1.27.3 或更新版本
-- 不需要 cgo、Qt6、json-c、gettext 或 libnotify（MyGo 通过 purego 动态加载 GTK3，通知走 org.freedesktop.Notifications）
+- 不需要 cgo、Qt6、json-c、gettext、libnotify 或 WebKitGTK。MyGo 原生 UI 自绘控件，
+  Linux 上通过 purego 使用 GTK 4 创建窗口，通知走 `org.freedesktop.Notifications`
 
 ## 安装
 
@@ -69,7 +74,7 @@ sudo dnf install ./digital-wellbeing-2.1.0-1.x86_64.rpm
 
 ### Arch Linux（推荐：直接安装 Release 包）
 
-Release 现在提供 x86_64 的 `digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst`，可直接安装：
+Release 提供 x86_64 的 `digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst`，可直接安装：
 
 ```bash
 sha256sum -c digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst.sha256
@@ -77,7 +82,7 @@ sudo pacman -U ./digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst
 ```
 
 包在 CI 中用 `archlinux:base-devel` 容器对 MyGo 生成的 `PKGBUILD` 执行 `makepkg` 得到，
-声明依赖 `gtk3`，安装内容与本地构建完全一致。
+声明依赖 `gtk4`，安装内容与本地构建完全一致。
 
 如果想自己构建，本地 `build/linux-amd64/` 里已有 `PKGBUILD`、对应 tarball 和两张图标：
 
@@ -104,7 +109,7 @@ emerge --ask app-misc/digital-wellbeing
 ```
 
 ebuild 目前标记为 `~amd64 ~arm64`，需要接受 testing 关键字。
-依赖只有 `x11-libs/gtk+:3`，Go 依赖由 `${P}-vendor.tar.xz` 离线提供。
+运行时依赖为 `x11-libs/gtk+:4`，Go 依赖由 `${P}-vendor.tar.xz` 离线提供。
 
 其他发行版（如 Alpine、openSUSE 等）暂不提供官方包，可自行用通用 tarball 或源码打包。
 
@@ -172,6 +177,7 @@ digital-wellbeing stats all    # 全部历史统计
 - 跳过次数单独统计，不计入番茄数和专注分钟。
 - 文件按行追加；坏行会跳过，文件损坏不影响提醒本身。
 - GUI 固定显示最近 14 天：蓝色柱高是当天专注分钟，柱顶琥珀色短条是当天跳过次数；下方表格给出日期、完成数、分钟数、跳过数与合计。
+- 图表由 MyGo Painter 自绘；数据变化时只重绘图表面，不重建窗口。
 - CLI 输出三行：完成数、专注分钟、跳过数；可用 `today` / `week` / `all` 选择范围，默认 `week`。
 
 统计窗口只读，不提供编辑、删除、目标设定或导出。
@@ -191,9 +197,9 @@ go tool mygo generate .     # 重新生成 locales/catalog_gen.go
 | 路径 | 用途 |
 |------|------|
 | `main.go` | 应用入口、全屏覆盖窗口、托盘、通知与记录点 |
-| `settings.go` | 设置窗口与表单校验 |
+| `settings.go` | 设置窗口、信号化表单与校验 |
 | `stats.go` | 统计事件存储、日期聚合与 CLI |
-| `stats_ui.go` | 统计窗口与原生柱状图 |
+| `stats_ui.go` | 统计窗口与 Painter 自绘柱状图 |
 | `state.go` | 工作/休息状态机（可注入时钟，便于单测） |
 | `config.go` | XDG 配置文件读写与范围校验 |
 | `locales/` | MyGo 消息目录及生成的类型化访问器 |
@@ -213,7 +219,8 @@ go tool mygo vet .          # MyGo 原生 UI 生命周期检查
 gofmt -l .                  # 格式检查
 ```
 
-提交信息沿用 `feat:` / `fix:` / `docs:` 约定。AI agent 说明见 `AGENTS.md`。
+从 MyGo 0.x 迁移代码时可用 `go tool mygo migrate-ui .` 预览、`go tool mygo migrate-ui -write .` 应用机械改写，
+再人工处理信号化和绘制 API。提交信息沿用 `feat:` / `fix:` / `docs:` 约定。AI agent 说明见 `AGENTS.md`。
 
 ## 许可证
 

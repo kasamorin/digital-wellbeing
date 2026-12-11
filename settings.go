@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/kasamorin/digital-wellbeing/locales"
@@ -26,27 +27,40 @@ var languageTags = []string{localeSystem, localeEnglish, localeChinese}
 
 var errInvalidMinutes = errors.New("invalid minutes")
 
-// settingsState 是当前窗口的表单状态。所有字段都在主线程上读写。
+// settingsState 是当前窗口的表单状态。MyGo 1.0 的 view 只运行一次，
+// 所以表单值都是信号；复用窗口时重置信号，而不是替换整个 struct。
 type settingsState struct {
 	app *app
 
-	work        string
-	rest        string
-	openAtLogin bool
-	language    int
-	message     string
+	work        *ui.Signal[string]
+	rest        *ui.Signal[string]
+	openAtLogin *ui.Signal[bool]
+	language    *ui.Signal[int]
+	message     *ui.Signal[string]
 }
 
 // newSettingsState 用当前配置和系统设置初始化表单。
 func newSettingsState(a *app) *settingsState {
-	cfg := a.currentConfig()
-	return &settingsState{
+	s := &settingsState{
 		app:         a,
-		work:        strconv.Itoa(cfg.WorkMinutes),
-		rest:        strconv.Itoa(cfg.BreakMinutes),
-		openAtLogin: mygo.App.OpenAtLogin(),
-		language:    languageIndex(mygo.App.ChosenLocale()),
+		work:        ui.NewSignal(""),
+		rest:        ui.NewSignal(""),
+		openAtLogin: ui.NewSignal(false),
+		language:    ui.NewSignal(0),
+		message:     ui.NewSignal(""),
 	}
+	s.reset()
+	return s
+}
+
+// reset 把复用窗口的表单恢复成当前配置，避免替换指针后旧绑定失效。
+func (s *settingsState) reset() {
+	cfg := s.app.currentConfig()
+	s.work.Set(strconv.Itoa(cfg.WorkMinutes))
+	s.rest.Set(strconv.Itoa(cfg.BreakMinutes))
+	s.openAtLogin.Set(mygo.App.OpenAtLogin())
+	s.language.Set(languageIndex(mygo.App.ChosenLocale()))
+	s.message.Set("")
 }
 
 // languageIndex 把 MyGo 保存的语言标签映射到选项索引。
@@ -68,56 +82,52 @@ func parseMinutes(value string) (int, error) {
 	return n, nil
 }
 
-// view 构建设置表单。MyGo 会在输入和按钮点击时重建界面。
-func (s *settingsState) view(c *ui.Context) {
-	ui.Column(c).Gap(16).Padding(24).Children(func() {
-		ui.Text(c, locales.Settings()).FontSize(22).Bold()
+// view 构建设置表单。控件直接绑定信号，点击处理器只修改信号或保存配置。
+func (s *settingsState) view() {
+	ui.Column().Style(style.Gap(16), style.Padding(24)).Children(func() {
+		ui.Text(locales.Settings()).Style(style.FontSize(22), style.FontWeight(style.Bold))
 
-		ui.Row(c).Gap(12).Children(func() {
-			ui.Text(c, locales.WorkMinutes()).Width(130)
-			ui.TextInput(c, &s.work)
+		ui.Row().Style(style.Gap(12)).Children(func() {
+			ui.Text(locales.WorkMinutes()).Style(style.Width(130))
+			ui.TextInput(s.work)
 		})
-		ui.Row(c).Gap(12).Children(func() {
-			ui.Text(c, locales.BreakMinutes()).Width(130)
-			ui.TextInput(c, &s.rest)
+		ui.Row().Style(style.Gap(12)).Children(func() {
+			ui.Text(locales.BreakMinutes()).Style(style.Width(130))
+			ui.TextInput(s.rest)
 		})
-		ui.Row(c).Gap(12).Children(func() {
-			ui.Text(c, locales.StartAtLogin()).Width(130)
-			ui.Switch(c, &s.openAtLogin)
-		})
-		ui.Row(c).Gap(12).Children(func() {
-			ui.Text(c, locales.Language()).Width(130)
-			ui.Segmented(c, &s.language,
+		ui.Switch(s.openAtLogin, locales.StartAtLogin())
+		ui.Row().Style(style.Gap(12)).Children(func() {
+			ui.Text(locales.Language()).Style(style.Width(130))
+			ui.Segmented(s.language,
 				locales.SystemLanguage(), locales.EnglishLanguage(), locales.ChineseLanguage())
 		})
 
-		if s.message != "" {
-			ui.Text(c, s.message)
-		}
-		ui.Text(c, locales.ChangesNextCycle()).FontSize(12)
+		// 空串不占可见高度，因此不需要按状态增删这个元素。
+		ui.Text(s.message)
+		ui.Text(locales.ChangesNextCycle()).Style(style.FontSize(12))
 
-		ui.Spacer(c)
-		ui.Row(c).Gap(12).Children(func() {
-			if ui.PrimaryButton(c, locales.Save()).Clicked() {
+		ui.Spacer()
+		ui.Row().Style(style.Gap(12)).Children(func() {
+			ui.PrimaryButton(locales.Save()).OnClick(func() {
 				s.save()
-			}
-			if ui.Button(c, locales.Cancel()).Clicked() {
+			})
+			ui.Button(locales.Cancel()).OnClick(func() {
 				s.app.hideSettings()
-			}
+			})
 		})
 	})
 }
 
 // save 校验并保存表单。失败时把可理解的错误留在窗口里，不静默关闭。
 func (s *settingsState) save() {
-	work, err := parseMinutes(s.work)
+	work, err := parseMinutes(s.work.Peek())
 	if err != nil {
-		s.message = locales.InvalidMinutes()
+		s.message.Set(locales.InvalidMinutes())
 		return
 	}
-	rest, err := parseMinutes(s.rest)
+	rest, err := parseMinutes(s.rest.Peek())
 	if err != nil {
-		s.message = locales.InvalidMinutes()
+		s.message.Set(locales.InvalidMinutes())
 		return
 	}
 
@@ -126,20 +136,20 @@ func (s *settingsState) save() {
 	cfg.BreakMinutes = rest
 	if err := SaveConfig(&cfg); err != nil {
 		log.Printf("保存设置失败: %v", err)
-		s.message = locales.SaveFailed()
+		s.message.Set(locales.SaveFailed())
 		return
 	}
 	s.app.updateConfig(cfg)
 
 	// 自启和语言由 MyGo 持久化到各平台的用户数据位置，不重复写 config.json。
-	if err := mygo.App.SetOpenAtLogin(s.openAtLogin); err != nil {
+	if err := mygo.App.SetOpenAtLogin(s.openAtLogin.Peek()); err != nil {
 		log.Printf("设置开机自启失败: %v", err)
-		s.message = locales.SaveFailed()
+		s.message.Set(locales.SaveFailed())
 		return
 	}
-	mygo.App.SetLocale(languageTags[s.language])
+	mygo.App.SetLocale(languageTags[s.language.Peek()])
 
-	s.message = ""
+	s.message.Set("")
 	s.app.hideSettings()
 }
 
@@ -162,7 +172,7 @@ func (a *app) openSettings() {
 		return
 	}
 
-	*a.settings = *newSettingsState(a)
+	a.settings.reset()
 	a.settingsWin.Show()
 }
 

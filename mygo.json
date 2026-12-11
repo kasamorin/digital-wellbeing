@@ -12,7 +12,7 @@
   },
 
   "linux": {
-    "comment": "番茄工作法休息提醒，原生 UI（仅 GTK3，无 WebKit）",
+    "comment": "番茄工作法休息提醒，MyGo 自绘原生 UI（无 WebView）",
     "webview": false,
     "command": ["digital-wellbeing"],
     "formats": ["deb", "rpm", "pkgbuild"]

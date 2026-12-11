@@ -5,11 +5,16 @@
 [![Release](https://img.shields.io/github/v/release/kasamorin/digital-wellbeing)](https://github.com/kasamorin/digital-wellbeing/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](COPYING)
 
-A lightweight pomodoro-style break reminder built with **Go + MyGo** native UI (GTK3, no WebView).
+A lightweight pomodoro-style break reminder built with **Go + MyGo** self-drawn
+native UI. No WebView is involved. On Linux, MyGo v1 uses GTK 4 as the window
+host while drawing the controls itself on the GPU, so styling is not tied to a
+GTK theme.
 
-> **Note:** This project is entirely developed by AI. `main` holds the Go + MyGo
-> implementation, currently released as **v2.1.0**. The old C/C++ version is
-> preserved in the `v1.x` tags and Git history.
+> **Note:** This project is entirely developed by AI. The stable `main` branch is
+> **v2.1.0** (MyGo v0.11). The `mygo-v1` branch has been migrated as a whole to
+> **MyGo v1.0.0-beta.11**, with a retained, signal-driven UI; it is not released
+> yet. The version and all assets will be bumped at release time. The old C/C++
+> implementation is preserved in the `v1.x` tags.
 
 ## How it works
 
@@ -25,15 +30,17 @@ A lightweight pomodoro-style break reminder built with **Go + MyGo** native UI (
 - **Statistics**: every completed work period and every skipped break appends one
   event, viewable from the GUI or the CLI
 
-KISS has two sides here: development stays clean, standardized and easy to change;
-usage stays simple to install, easy to understand, and explicit when something fails.
+KISS has two sides: development stays clean, standardized and easy to change;
+usage stays simple to install, easy to understand, and explicit when something
+fails. A feature is welcome only when it helps both sides.
 
 ## Requirements
 
-- **Runtime**: a Linux desktop with GTK3 (`libgtk-3-0` / `gtk3`) and D-Bus notifications
+- **Runtime**: a Linux desktop with GTK 4 (`libgtk-4-1` / `gtk4`) and D-Bus notifications
 - **Build from source**: Go 1.27.3 or newer
-- No cgo, Qt6, json-c, gettext or libnotify needed: MyGo loads GTK3 via purego and
-  talks to `org.freedesktop.Notifications` over D-Bus.
+- No cgo, Qt6, json-c, gettext, libnotify or WebKitGTK needed. MyGo draws its own
+  controls, uses GTK 4 through purego to host windows on Linux, and talks to
+  `org.freedesktop.Notifications` over D-Bus.
 
 ## Installation
 
@@ -83,7 +90,7 @@ sudo pacman -U ./digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst
 ```
 
 CI builds it by running `makepkg` on the MyGo-generated `PKGBUILD` inside an
-`archlinux:base-devel` container. It depends on `gtk3` and contains the same
+`archlinux:base-devel` container. It depends on `gtk4` and contains the same
 files as a local build.
 
 To build it yourself, `build/linux-amd64/` already contains the `PKGBUILD`, the
@@ -111,8 +118,8 @@ cp gentoo/app-misc/digital-wellbeing/*.ebuild /var/db/repos/local/app-misc/digit
 emerge --ask app-misc/digital-wellbeing
 ```
 
-The ebuild is keyworded `~amd64 ~arm64`. Its only runtime dependency is
-`x11-libs/gtk+:3`; Go dependencies are supplied offline by `${P}-vendor.tar.xz`.
+The ebuild is keyworded `~amd64 ~arm64`. Its runtime dependency is
+`x11-libs/gtk+:4`; Go dependencies are supplied offline by `${P}-vendor.tar.xz`.
 
 No official packages are provided for other distributions (Alpine, openSUSE,
 etc.); use the generic tarball or build from source.
@@ -191,6 +198,8 @@ Only two event kinds are recorded, appended to
 - The GUI always shows the last 14 days: the blue bar is focused minutes, the
   small amber mark on top is that day's skips. A table below lists date,
   completed count, minutes, skipped count and a total row.
+- The chart is painted with MyGo's Painter; changing data repaints only the chart
+  surface instead of rebuilding the window.
 - The CLI prints three lines — completed count, focus minutes and skipped count —
   for `today`, `week` (default) or `all`.
 
@@ -214,9 +223,9 @@ go tool mygo generate .     # regenerate locales/catalog_gen.go
 | Path | Purpose |
 |------|---------|
 | `main.go` | Entry point, overlay window, tray, notifications and recording hooks |
-| `settings.go` | Settings window and form validation |
+| `settings.go` | Settings window with signal-based form and validation |
 | `stats.go` | Statistics event store, date aggregation and CLI |
-| `stats_ui.go` | Statistics window and native bar chart |
+| `stats_ui.go` | Statistics window and Painter-drawn bar chart |
 | `state.go` | Work/break state machine (injectable clock for tests) |
 | `config.go` | XDG config loading/saving and range checks |
 | `locales/` | Message catalogs and generated typed accessors |
@@ -236,7 +245,10 @@ go tool mygo vet .          # MyGo native UI lifetime checks
 gofmt -l .                  # formatting check
 ```
 
-Commit messages follow `feat:` / `fix:` / `docs:`. Agent instructions are in `AGENTS.md`.
+When porting code from MyGo 0.x, use `go tool mygo migrate-ui .` to preview and
+`go tool mygo migrate-ui -write .` to apply mechanical rewrites, then handle
+signals and drawing APIs by hand. Commit messages follow `feat:` / `fix:` / `docs:`.
+Agent instructions are in `AGENTS.md`.
 
 ## License
 

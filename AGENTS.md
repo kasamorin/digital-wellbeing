@@ -2,7 +2,9 @@
 
 This file provides guidance to AI coding agents working on this repository.
 `main` is the Go + MyGo implementation; the old C/C++ version is preserved only
-in the `v1.x` tags and Git history.
+in the `v1.x` tags and Git history. The stable release is `2.1.0` on MyGo v0.11;
+the `mygo-v1` branch has been migrated as a whole to MyGo v1.0.0-beta.11 and is
+not released yet.
 
 ## KISS, as defined by the maintainer
 
@@ -59,6 +61,8 @@ go build -o digital-wellbeing .     # executable only
 go tool mygo build -platform linux/amd64   # tarball + deb + rpm + PKGBUILD
 go tool mygo i18n check .           # validate message catalogs
 go tool mygo generate .             # regenerate locales/catalog_gen.go
+go tool mygo migrate-ui .           # preview 0.x -> 1.0 mechanical rewrites
+go tool mygo migrate-ui -write .    # apply them, then review the diff
 ```
 
 `mygo build` writes to `build/linux-<arch>/`. In restricted sandboxes set
@@ -77,18 +81,38 @@ Single Go binary, KISS design:
   countdown, "Skip Break" button and Esc shortcut. Skipping hides the window;
   the cycle still finishes the break duration.
 - **Tray**: opens Settings, Statistics or quits. Closing the overlay does not quit.
-- **Single instance**: `RequestSingleInstanceLock` prevents duplicate timers.
+- **Single instance**: `RequestSingleInstanceLock` is taken before `App.Run`, so
+  duplicate timers cannot start.
 - **Autostart**: `SetOpenAtLogin` writes XDG autostart / Run / login item; the
   app does not require systemd.
 - **Statistics**: `done` is recorded when a work period finishes, `skipped` when
   the break is skipped. Data feeds a read-only GUI chart and CLI summary.
 
+### MyGo v1 UI model
+
+A view is `func()` and runs **once** when the window opens. Elements are retained;
+properties bound to `*ui.Signal` update in place. Do not rebuild trees from a
+timer or read mutable fields directly in a view.
+
+- Styles are attributes from `github.com/egoist/mygo/style` (imported as `s`
+  where the receiver is not `s`); use `.Style(s.Gap(12), s.FontSize(22))`, not
+  the removed fluent style methods.
+- Text/card values are signals or binding functions. `ui.TextInput`, `ui.Switch`
+  and `ui.Segmented` take signals, not pointers to plain fields.
+- `ui.Table` takes items, a key function and a cell builder; `ui.ListState` is
+  gone. Sorting and selection are explicit signals.
+- `Element.Draw` does not track signals. Keep an `ui.Element` reference and call
+  `Repaint()` from a `ui.Effect` when the painted data changes. Painter text is
+  shaped first with `p.ShapeText` and painted with `p.Text`.
+- `Context.After(d, fn)` runs `fn` once and returns a cancel function; it is not
+  a request for another frame. The countdown uses a ticker goroutine that posts
+  updates with `RunOnMain`, which still exists in v1.
+
 ### `main.go`
 
-Holds the windows, tray and countdown deadline. `view` is called by MyGo on the
-main thread and computes remaining seconds from `breakEndsAt`; `c.After(time.Second)`
-keeps the countdown ticking. The timer goroutine never touches UI state directly:
-`mygo.RunOnMain` wraps `showBreak` and `hideBreak`.
+Holds the windows, tray, countdown signal and ticker. `view` binds the countdown
+text to `a.countdown`; the timer goroutine never touches UI state directly:
+`mygo.RunOnMain` wraps `showBreak`, `hideBreak` and `updateCountdown`.
 
 The timer loop reads a config snapshot at the start of each cycle, so settings
 changes apply from the next work period without locks inside the state machine.
@@ -97,10 +121,11 @@ records `skipped`); `state.go` stays free of IO.
 
 ### `settings.go`
 
-Owns the settings window and form state. It validates minute fields with
-`parseMinutes`, writes durations with `SaveConfig`, and delegates autostart and
-language to `mygo.App.SetOpenAtLogin` / `SetLocale`, which persist those choices
-on each platform. The window is created on demand and reused until closed.
+Owns the settings window and form signals. `parseMinutes` validates input before
+writing config. Reopening the window resets existing signals instead of replacing
+the state struct, so the retained view keeps working. Autostart and language are
+delegated to `mygo.App.SetOpenAtLogin` / `SetLocale`, which persist those choices
+on each platform.
 
 ### `stats.go` and `stats_ui.go`
 
@@ -110,9 +135,10 @@ skips malformed lines, buckets events into local calendar days and prints the
 `stats` CLI summary. `recordEvent` serializes appends because both the timer
 goroutine and the main thread can write.
 
-`stats_ui.go` owns the statistics window. The 14-day bar chart uses the public
-`Element.Draw(func(*ui.Painter, ui.Rect))` API with `p.Fill` / `p.Text` — no
-WebView, no chart dependency. The window is read-only and refreshes on open.
+`stats_ui.go` owns the statistics window. The 14-day bar chart uses the v1
+`Element.Draw(func(*ui.Painter, ui.Rect))` API with `Fill` / `ShapeText` / `Text`.
+The day slice lives in a signal; a `ui.Effect` repaints the chart when it changes.
+The window is read-only and refreshes on open.
 
 ### `state.go`
 
@@ -149,13 +175,14 @@ with `go tool mygo i18n check .`. The CLI selects Chinese from the `zh` prefix o
 ### Packaging
 
 - Current version: `2.1.0` (`mygo.json` and the ebuild filename must agree).
-- `mygo.json`: app metadata and Linux formats (`deb`, `rpm`, `pkgbuild`; the
-  generic tarball is always written by MyGo).
-- `.github/workflows/release.yml`: version check, dual-arch build, `archpkg`
-  job producing a pacman-installable `.pkg.tar.zst`, vendor tarball job and
-  release publishing. All assets get `.sha256` files.
+- `mygo.json`: app metadata, i18n directory and Linux formats (`deb`, `rpm`,
+  `pkgbuild`; the generic tarball is always written by MyGo). Native UI is
+  selected with `webview: false`.
+- `.github/workflows/release.yml`: version check, dual-arch build with GTK 4
+  installed, `archpkg` job producing a pacman-installable `.pkg.tar.zst`, vendor
+  tarball job and release publishing. All assets get `.sha256` files.
 - `gentoo/app-misc/digital-wellbeing/*.ebuild`: `go-module.eclass`, offline
-  vendor tarball, GTK3 runtime dependency.
+  vendor tarball, GTK4 runtime dependency (`x11-libs/gtk+:4`).
 - `digital-wellbeing.desktop` and `resources/icon.png`: desktop entry and icon.
 - No Nix and no AUR. Other distributions build from the generic tarball/source.
 

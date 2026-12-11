@@ -61,10 +61,10 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Install GTK3
+      - name: Install GTK 4
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libgtk-3-0
+          sudo apt-get install -y --no-install-recommends libgtk-4-1
 
       - name: Build with MyGo
         env:
@@ -141,7 +141,7 @@ jobs:
               useradd -m builder
               chown -R builder:builder /work
               # makepkg 拒绝以 root 运行；package() 只复制 tarball 内容，
-              # 因此 --nodeps 就够，不需要在容器里安装 gtk3。
+              # 因此 --nodeps 就够，不需要在容器里安装 gtk4。
               su builder -c "cd /work && makepkg --nodeps --noconfirm --clean"
               chown -R "$HOST_UID:$HOST_GID" /work
               chmod a+r /work/*.pkg.tar.zst
