@@ -19,6 +19,18 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0 # 需要 main 的完整历史来验证 tag 来源
+
+      - name: Verify tag commit is on main
+        run: |
+          set -eu
+          git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main'
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/main; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not point to a commit on main"
+            exit 1
+          fi
+          echo "Tag ${GITHUB_REF_NAME} is based on main"
 
       - name: Compare tag, mygo.json and ebuild
         run: |

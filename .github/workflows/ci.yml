@@ -1,0 +1,53 @@
+# 常规 CI：main 的 push 与 PR 都跑同一组离线可复现检查。
+# 发布产物的构建仍由 release.yml 在 v* tag 上负责。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-24.04
+    env:
+      CGO_ENABLED: '0' # MyGo 原生 UI 用 purego dlopen，不需要 cgo
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check gofmt
+        run: |
+          set -eu
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::Unformatted files: $unformatted"
+            exit 1
+          fi
+
+      - name: Run unit tests
+        run: go test ./...
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run MyGo checks
+        run: |
+          go tool mygo vet .
+          go tool mygo i18n check .
+
+      - name: Build executable
+        run: go build -o /tmp/digital-wellbeing .
