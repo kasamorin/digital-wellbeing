@@ -2,9 +2,9 @@
 
 This file provides guidance to AI coding agents working on this repository.
 `main` is the Go + MyGo implementation; the old C/C++ version is preserved only
-in the `v1.x` tags and Git history. The stable release is `2.1.0` on MyGo v0.11;
-the `mygo-v1` branch has been migrated as a whole to MyGo v1.0.0-beta.11 and is
-not released yet.
+in the `v1.x` tags and Git history. The current release is `2.2.0` on
+MyGo v1.0.0-beta.11. The project is a pomodoro break reminder: describe it by
+what it does, not by the UI toolkit it happens to use.
 
 ## KISS, as defined by the maintainer
 
@@ -29,9 +29,9 @@ not released yet.
   generated gettext `.mo` files.
 - Do not submit to AUR. Other distributions are not officially packaged;
   users may build from the generic tarball or from source.
-- Releases are built by GitHub Actions from `v*` tags. Current version is
-  `2.1.0`; `mygo.json`, the ebuild filename and the tag must agree. Do not
-  install Docker locally or reproduce packaging in containers.
+- Releases are built by GitHub Actions from `v*` tags, on `main` only. Current
+  version is `2.2.0`; `mygo.json`, the ebuild filename and the tag must agree.
+  Do not install Docker locally or reproduce packaging in containers.
 - Gentoo support means an in-tree ebuild, not merely a generic tarball.
   Nix packaging is explicitly out of scope: users package it themselves.
 - Arch Linux releases must include a `.pkg.tar.zst` that `pacman -U` can install
@@ -39,6 +39,10 @@ not released yet.
   add an aarch64 pacman package.
 - When editing documentation, rewrite the whole file. Do not make incremental
   paragraph-by-paragraph patches.
+- Describe the application by its function (a pomodoro break reminder). Do not
+  put toolkit details such as "native UI", "GTK-only" or "no WebKit" into the
+  project description; runtime dependencies belong only in the requirements
+  and packaging sections.
 - Verify technical claims against official docs (GitHub, Arch, Go, MyGo) via
   targeted web search. Avoid downloading large documentation sets locally.
 - `origin` is sufficient for normal work; do not configure `upstream` unless
@@ -55,7 +59,7 @@ not released yet.
 ```bash
 go test ./...                       # unit tests (config, state, settings, stats)
 go vet ./...                        # Go static checks
-go tool mygo vet .                  # MyGo native UI lifetime checks
+go tool mygo vet .                  # MyGo UI lifetime checks
 gofmt -l .                          # formatting check
 go build -o digital-wellbeing .     # executable only
 go tool mygo build -platform linux/amd64   # tarball + deb + rpm + PKGBUILD
@@ -77,9 +81,9 @@ Single Go binary, KISS design:
 
 - **Work phase**: no window. A D-Bus notification fires with 5 minutes left,
   then the fullscreen overlay appears.
-- **Break phase**: fullscreen MyGo native UI window with a deadline-based
-  countdown, "Skip Break" button and Esc shortcut. Skipping hides the window;
-  the cycle still finishes the break duration.
+- **Break phase**: fullscreen window with a deadline-based countdown, "Skip
+  Break" button and Esc shortcut. Skipping hides the window; the cycle still
+  finishes the break duration.
 - **Tray**: opens Settings, Statistics or quits. Closing the overlay does not quit.
 - **Single instance**: `RequestSingleInstanceLock` is taken before `App.Run`, so
   duplicate timers cannot start.
@@ -174,10 +178,10 @@ with `go tool mygo i18n check .`. The CLI selects Chinese from the `zh` prefix o
 
 ### Packaging
 
-- Current version: `2.1.0` (`mygo.json` and the ebuild filename must agree).
+- Current version: `2.2.0` (`mygo.json` and the ebuild filename must agree).
 - `mygo.json`: app metadata, i18n directory and Linux formats (`deb`, `rpm`,
-  `pkgbuild`; the generic tarball is always written by MyGo). Native UI is
-  selected with `webview: false`.
+  `pkgbuild`; the generic tarball is always written by MyGo). Windows are hosted
+  with `webview: false`.
 - `.github/workflows/release.yml`: version check, dual-arch build with GTK 4
   installed, `archpkg` job producing a pacman-installable `.pkg.tar.zst`, vendor
   tarball job and release publishing. All assets get `.sha256` files.
@@ -207,6 +211,6 @@ See `docs/PACKAGING.md` for release details.
 
 - Idle detection, screen locking and notification spam were removed by design.
 - Statistics are read-only: no goals, streaks, categories, export or history editing.
-- No webview: MyGo is configured with `webview: false` for a native-only UI.
+- No WebView is used; window hosting is delegated to MyGo.
 - No Nix package, no AUR package, no local Docker-based packaging.
 - No `CONTRIBUTING.md` and no additional `LICENSE` file.

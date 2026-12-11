@@ -5,13 +5,9 @@
 [![Release](https://img.shields.io/github/v/release/kasamorin/digital-wellbeing)](https://github.com/kasamorin/digital-wellbeing/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](COPYING)
 
-一个轻量级的番茄工作法休息提醒工具，使用 **Go + MyGo** 原生 UI 自绘，
-不依赖 WebView。Linux 上 MyGo v1 需要 GTK 4 作为窗口宿主，控件本身由
-MyGo 用 GPU 绘制，样式不受 GTK 主题限制。
+一个轻量级的番茄工作法休息提醒工具，帮你专注工作、按时休息，并统计每天的专注时长。
 
-> **注意：** 本项目完全由 AI 开发。`main` 分支当前稳定版为 **v2.1.0**（MyGo v0.11）。
-> `mygo-v1` 分支已整体迁移到 **MyGo v1.0.0-beta.11**，采用保留式、信号驱动的 UI，
-> 尚未发布；发布时会提升版本号并重新生成所有资产。旧 C/C++ 实现保留在 `v1.x` tag。
+> **注意：** 本项目完全由 AI 开发。当前稳定版为 **v2.2.0**。旧 C/C++ 实现保留在 `v1.x` tag 与 Git 历史中。
 
 ## 工作原理
 
@@ -33,8 +29,7 @@ KISS 有两层含义：开发层保持模块清晰、标准化、易维护；使
 
 - **运行**：Linux 桌面，GTK 4 运行库（`libgtk-4-1` / `gtk4`）、D-Bus 通知服务
 - **从源码构建**：Go 1.27.3 或更新版本
-- 不需要 cgo、Qt6、json-c、gettext、libnotify 或 WebKitGTK。MyGo 原生 UI 自绘控件，
-  Linux 上通过 purego 使用 GTK 4 创建窗口，通知走 `org.freedesktop.Notifications`
+- 通知走 `org.freedesktop.Notifications`；构建与运行都不需要 cgo
 
 ## 安装
 
@@ -44,16 +39,16 @@ KISS 有两层含义：开发层保持模块清晰、标准化、易维护；使
 
 | 架构 | 压缩包 |
 |------|--------|
-| x86_64 | `digital-wellbeing-2.1.0-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.1.0-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.2.0-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.2.0-linux-arm64.tar.gz` |
 
 **`install.sh` 是 Release 中单独提供的配套脚本，不在压缩包内部。** 请把对应架构的
 `.tar.gz` 和 `install.sh` 下载到同一目录，然后：
 
 ```bash
-sha256sum -c digital-wellbeing-2.1.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.2.0-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.1.0-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.2.0-linux-amd64.tar.gz
 ```
 
 如果 `install.sh` 和压缩包在同一目录，直接 `sh install.sh` 也会自动识别当前机器架构。
@@ -63,25 +58,25 @@ sh install.sh ./digital-wellbeing-2.1.0-linux-amd64.tar.gz
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.1.0_amd64.deb
+sudo apt install ./digital-wellbeing_2.2.0_amd64.deb
 ```
 
 ### Fedora / RHEL 系
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.1.0-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.2.0-1.x86_64.rpm
 ```
 
 ### Arch Linux（推荐：直接安装 Release 包）
 
-Release 提供 x86_64 的 `digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst`，可直接安装：
+Release 提供 x86_64 的 `digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst`，可直接安装：
 
 ```bash
-sha256sum -c digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst
+sha256sum -c digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst
 ```
 
-包在 CI 中用 `archlinux:base-devel` 容器对 MyGo 生成的 `PKGBUILD` 执行 `makepkg` 得到，
+包在 CI 中用 `archlinux:base-devel` 容器对打包配置执行 `makepkg` 得到，
 声明依赖 `gtk4`，安装内容与本地构建完全一致。
 
 如果想自己构建，本地 `build/linux-amd64/` 里已有 `PKGBUILD`、对应 tarball 和两张图标：
@@ -99,7 +94,7 @@ Arch Linux 官方上游只发布 x86_64 包。
 
 ### Gentoo
 
-仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.1.0.ebuild`。
+仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.2.0.ebuild`。
 把它放进本地 overlay，再让 Portage 从 Release 自动获取 vendor tarball：
 
 ```bash
@@ -177,7 +172,6 @@ digital-wellbeing stats all    # 全部历史统计
 - 跳过次数单独统计，不计入番茄数和专注分钟。
 - 文件按行追加；坏行会跳过，文件损坏不影响提醒本身。
 - GUI 固定显示最近 14 天：蓝色柱高是当天专注分钟，柱顶琥珀色短条是当天跳过次数；下方表格给出日期、完成数、分钟数、跳过数与合计。
-- 图表由 MyGo Painter 自绘；数据变化时只重绘图表面，不重建窗口。
 - CLI 输出三行：完成数、专注分钟、跳过数；可用 `today` / `week` / `all` 选择范围，默认 `week`。
 
 统计窗口只读，不提供编辑、删除、目标设定或导出。
@@ -199,7 +193,7 @@ go tool mygo generate .     # 重新生成 locales/catalog_gen.go
 | `main.go` | 应用入口、全屏覆盖窗口、托盘、通知与记录点 |
 | `settings.go` | 设置窗口、信号化表单与校验 |
 | `stats.go` | 统计事件存储、日期聚合与 CLI |
-| `stats_ui.go` | 统计窗口与 Painter 自绘柱状图 |
+| `stats_ui.go` | 统计窗口与柱状图 |
 | `state.go` | 工作/休息状态机（可注入时钟，便于单测） |
 | `config.go` | XDG 配置文件读写与范围校验 |
 | `locales/` | MyGo 消息目录及生成的类型化访问器 |
@@ -215,7 +209,7 @@ go tool mygo generate .     # 重新生成 locales/catalog_gen.go
 ```bash
 go test ./...               # 单元测试（配置、状态机、设置校验、统计聚合）
 go vet ./...                # 静态检查
-go tool mygo vet .          # MyGo 原生 UI 生命周期检查
+go tool mygo vet .          # MyGo UI 生命周期检查
 gofmt -l .                  # 格式检查
 ```
 

@@ -5,16 +5,11 @@
 [![Release](https://img.shields.io/github/v/release/kasamorin/digital-wellbeing)](https://github.com/kasamorin/digital-wellbeing/releases)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](COPYING)
 
-A lightweight pomodoro-style break reminder built with **Go + MyGo** self-drawn
-native UI. No WebView is involved. On Linux, MyGo v1 uses GTK 4 as the window
-host while drawing the controls itself on the GPU, so styling is not tied to a
-GTK theme.
+A lightweight pomodoro-style break reminder that helps you focus and take regular
+breaks, with per-day focus statistics.
 
-> **Note:** This project is entirely developed by AI. The stable `main` branch is
-> **v2.1.0** (MyGo v0.11). The `mygo-v1` branch has been migrated as a whole to
-> **MyGo v1.0.0-beta.11**, with a retained, signal-driven UI; it is not released
-> yet. The version and all assets will be bumped at release time. The old C/C++
-> implementation is preserved in the `v1.x` tags.
+> **Note:** This project is entirely developed by AI. The current stable release is
+> **v2.2.0**. The old C/C++ implementation is preserved in the `v1.x` tags and Git history.
 
 ## How it works
 
@@ -38,9 +33,7 @@ fails. A feature is welcome only when it helps both sides.
 
 - **Runtime**: a Linux desktop with GTK 4 (`libgtk-4-1` / `gtk4`) and D-Bus notifications
 - **Build from source**: Go 1.27.3 or newer
-- No cgo, Qt6, json-c, gettext, libnotify or WebKitGTK needed. MyGo draws its own
-  controls, uses GTK 4 through purego to host windows on Linux, and talks to
-  `org.freedesktop.Notifications` over D-Bus.
+- Notifications use `org.freedesktop.Notifications`; no cgo is needed to build or run
 
 ## Installation
 
@@ -50,16 +43,16 @@ fails. A feature is welcome only when it helps both sides.
 
 | Arch | Tarball |
 |------|---------|
-| x86_64 | `digital-wellbeing-2.1.0-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.1.0-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.2.0-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.2.0-linux-arm64.tar.gz` |
 
 **`install.sh` is a separate companion asset in the Release, not a file inside the
 tarball.** Download the matching `.tar.gz` and `install.sh` into the same directory:
 
 ```bash
-sha256sum -c digital-wellbeing-2.1.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.2.0-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.1.0-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.2.0-linux-amd64.tar.gz
 ```
 
 If `install.sh` and the tarball are in the same directory, plain `sh install.sh`
@@ -71,25 +64,25 @@ Use `sh install.sh --uninstall` to remove it.
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.1.0_amd64.deb
+sudo apt install ./digital-wellbeing_2.2.0_amd64.deb
 ```
 
 ### Fedora / RHEL-like
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.1.0-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.2.0-1.x86_64.rpm
 ```
 
 ### Arch Linux (recommended: install the Release package)
 
-Releases provide `digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst` for direct installation:
+Releases provide `digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst` for direct installation:
 
 ```bash
-sha256sum -c digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst
+sha256sum -c digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst
 ```
 
-CI builds it by running `makepkg` on the MyGo-generated `PKGBUILD` inside an
+CI builds it by running `makepkg` on the packaging config inside an
 `archlinux:base-devel` container. It depends on `gtk4` and contains the same
 files as a local build.
 
@@ -109,7 +102,7 @@ tarball on aarch64: Arch Linux upstream only ships x86_64 packages.
 
 ### Gentoo
 
-An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.1.0.ebuild`.
+An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.2.0.ebuild`.
 Copy it into a local overlay; Portage fetches the vendor tarball from the release:
 
 ```bash
@@ -198,8 +191,6 @@ Only two event kinds are recorded, appended to
 - The GUI always shows the last 14 days: the blue bar is focused minutes, the
   small amber mark on top is that day's skips. A table below lists date,
   completed count, minutes, skipped count and a total row.
-- The chart is painted with MyGo's Painter; changing data repaints only the chart
-  surface instead of rebuilding the window.
 - The CLI prints three lines — completed count, focus minutes and skipped count —
   for `today`, `week` (default) or `all`.
 
@@ -222,10 +213,10 @@ go tool mygo generate .     # regenerate locales/catalog_gen.go
 
 | Path | Purpose |
 |------|---------|
-| `main.go` | Entry point, overlay window, tray, notifications and recording hooks |
+| `main.go` | Entry point, fullscreen overlay, tray, notifications and recording hooks |
 | `settings.go` | Settings window with signal-based form and validation |
 | `stats.go` | Statistics event store, date aggregation and CLI |
-| `stats_ui.go` | Statistics window and Painter-drawn bar chart |
+| `stats_ui.go` | Statistics window and bar chart |
 | `state.go` | Work/break state machine (injectable clock for tests) |
 | `config.go` | XDG config loading/saving and range checks |
 | `locales/` | Message catalogs and generated typed accessors |
@@ -241,7 +232,7 @@ See [`docs/PACKAGING.md`](docs/PACKAGING.md) for packaging details.
 ```bash
 go test ./...               # unit tests (config, state machine, settings, statistics)
 go vet ./...                # static checks
-go tool mygo vet .          # MyGo native UI lifetime checks
+go tool mygo vet .          # MyGo UI lifetime checks
 gofmt -l .                  # formatting check
 ```
 

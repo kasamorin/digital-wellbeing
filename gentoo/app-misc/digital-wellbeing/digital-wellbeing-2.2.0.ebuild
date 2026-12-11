@@ -19,7 +19,7 @@ LICENSE="GPL-3"
 SLOT="0"
 KEYWORDS="~amd64 ~arm64"
 
-# MyGo v1 原生 UI 以 GTK 4 为窗口宿主，控件由 MyGo 自绘；不需要 cgo 或 WebKitGTK。
+# 番茄工作法休息提醒工具；GTK 4 为窗口宿主所需运行库。
 RDEPEND="x11-libs/gtk+:4"
 DEPEND="${RDEPEND}"
 BDEPEND=">=dev-lang/go-1.27.3"

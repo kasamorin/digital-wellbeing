@@ -1,27 +1,25 @@
 # 打包与发布说明
 
 本文说明 Go/MyGo 版本的产物名称、如何校验，以及各发行版怎么接入。
-`main` 当前稳定版为 **2.1.0**，基于 MyGo v0.11；`mygo-v1` 分支已整体迁移到
-**MyGo v1.0.0-beta.11**，尚未发布。发布时先提升 `mygo.json`、ebuild 文件名和 tag
-中的版本号，再重新生成全部资产。发布流水线定义在 `.github/workflows/release.yml`，
-推送 `v*` tag 时触发。
+当前稳定版为 **2.2.0**。发布流水线定义在 `.github/workflows/release.yml`，
+推送 `v*` tag 时触发。版本以 `mygo.json`、ebuild 文件名和 tag 三者一致为准。
 
 ## 一次 Release 会产出什么
 
 `mygo build` 对每个平台生成：
 
-| 产物 | 文件名示例（2.1.0 / x86_64） | 说明 |
+| 产物 | 文件名示例（2.2.0 / x86_64） | 说明 |
 |------|------------------------------|------|
-| 通用压缩包 | `digital-wellbeing-2.1.0-linux-amd64.tar.gz` | 跨发行版便携包 |
+| 通用压缩包 | `digital-wellbeing-2.2.0-linux-amd64.tar.gz` | 跨发行版便携包 |
 | 配套安装脚本 | `install.sh` | **不在 tarball 内**，由 Release 单独提供 |
-| Debian 包 | `digital-wellbeing_2.1.0_amd64.deb` | Debian / Ubuntu |
-| RPM 包 | `digital-wellbeing-2.1.0-1.x86_64.rpm` | Fedora / RHEL 系 |
+| Debian 包 | `digital-wellbeing_2.2.0_amd64.deb` | Debian / Ubuntu |
+| RPM 包 | `digital-wellbeing-2.2.0-1.x86_64.rpm` | Fedora / RHEL 系 |
 | PKGBUILD | `PKGBUILD-x86_64` | Arch Linux 自行用 `makepkg` 构建时使用 |
 | 图标 | `digital-wellbeing-256x256.png`、`digital-wellbeing-512x512.png` | PKGBUILD 的 `source` 所需 |
-| Arch 安装包 | `digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst` | 由 CI 调用 `makepkg` 生成，可直接 `pacman -U` |
-| Gentoo vendor 包 | `digital-wellbeing-2.1.0-vendor.tar.xz` | ebuild 离线构建 Go 依赖 |
+| Arch 安装包 | `digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst` | 由 CI 调用 `makepkg` 生成，可直接 `pacman -U` |
+| Gentoo vendor 包 | `digital-wellbeing-2.2.0-vendor.tar.xz` | ebuild 离线构建 Go 依赖 |
 
-aarch64 对应 `digital-wellbeing-2.1.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch64`；
+aarch64 对应 `digital-wellbeing-2.2.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch64`；
 不生成 aarch64 的 `.pkg.tar.zst`，因为 Arch Linux 官方上游只发布 x86_64。
 输出目录为 `build/linux-amd64/` 或 `build/linux-arm64/`。工作流把产物拷到仓库根目录，
 逐个生成 `.sha256`，再以 `build-x86_64` / `build-aarch64` artifact 上传。
@@ -31,9 +29,8 @@ aarch64 对应 `digital-wellbeing-2.1.0-linux-arm64.tar.gz` 和 `PKGBUILD-aarch6
 
 - `check-version`：比对 tag、`mygo.json` 的 `version` 和 ebuild 文件名，三者必须一致；
   build / vendor / archpkg 都依赖它，版本错位时不会浪费构建。
-- `build`：双架构 `go tool mygo build`。runner 安装 `libgtk-4-1`，因为 MyGo v1 的
-  原生 UI 在 Linux 上以 GTK 4 作为窗口宿主；不需要 WebKitGTK 或 cgo。收集
-  tarball / deb / rpm / PKGBUILD / 图标 / `install.sh` 及各自 `.sha256`。
+- `build`：双架构 `go tool mygo build`。runner 安装 `libgtk-4-1` 作为窗口宿主运行库。
+  收集 tarball / deb / rpm / PKGBUILD / 图标 / `install.sh` 及各自 `.sha256`。
 - `archpkg`：下载 `build-x86_64` artifact，在 `archlinux:base-devel` 容器里对
   MyGo 生成的 `PKGBUILD` 执行 `makepkg --nodeps --noconfirm --clean`。`package()` 只复制
   tarball 内容，因此容器里不需要安装 `gtk4`；makepkg 拒绝 root，所以先建普通用户再用
@@ -52,7 +49,7 @@ go tool mygo build -platform linux/amd64
 # 产物在 build/linux-amd64/：tarball、install.sh、deb、rpm、PKGBUILD、图标
 ```
 
-交叉编译不需要 cgo：MyGo 原生 UI 运行时使用系统 GTK 4，不链接 WebKitGTK。
+交叉编译不需要 cgo，因此在 x86_64 上也能生成 aarch64 包。
 重新构建全部 MyGo 格式不需要本机安装打包工具（MyGo 自己写 deb/rpm/归档）。
 
 本地 Arch 打包不需要额外下载任何东西，直接在构建目录执行：
@@ -60,7 +57,7 @@ go tool mygo build -platform linux/amd64
 ```bash
 cd build/linux-amd64
 makepkg -si
-# 或只生成 digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst：makepkg
+# 或只生成 digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst：makepkg
 ```
 
 本地不会自动生成 `.pkg.tar.zst`，这一步由 Release 的 `archpkg` job 完成。
@@ -71,8 +68,8 @@ makepkg -si
 每个资产都有同名 `.sha256`：
 
 ```bash
-sha256sum -c digital-wellbeing-2.1.0-linux-amd64.tar.gz.sha256
-sha256sum -c digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst.sha256
+sha256sum -c digital-wellbeing-2.2.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst.sha256
 sha256sum -c install.sh.sha256
 ```
 
@@ -85,10 +82,10 @@ Gentoo 的 vendor tarball 由 ebuild 的 `SRC_URI` 声明，Portage 会用 Manif
 
 ### Arch Linux
 
-推荐直接安装 Release 中的 `digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst`：
+推荐直接安装 Release 中的 `digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst`：
 
 ```bash
-sudo pacman -U ./digital-wellbeing-2.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./digital-wellbeing-2.2.0-1-x86_64.pkg.tar.zst
 ```
 
 如果想自己构建，下载 `PKGBUILD-x86_64`、同架构 tarball 和两张图标到同一目录，
@@ -102,7 +99,7 @@ ebuild 位于 `gentoo/app-misc/digital-wellbeing/`，使用 `go-module.eclass`�
 
 - `SRC_URI` 同时包含源码 tag 和 `${P}-vendor.tar.xz`
 - `src_compile` 用 `ego build`，不联网拉 Go 模块
-- `RDEPEND` 为 `x11-libs/gtk+:4`，不依赖 WebKitGTK
+- `RDEPEND` 为 `x11-libs/gtk+:4`
 - 安装二进制、`.desktop` 和 32×32 图标
 
 关键字为 `~amd64 ~arm64`，普通 stable 系统需要 `package.accept_keywords` 或
