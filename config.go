@@ -20,10 +20,29 @@ const (
 	maxMinutes          = 1440
 )
 
-// Config holds the work and break durations in minutes.
+// 结束休息界面的快捷键取值。默认是 Ctrl+Q，避免全屏休息被误触的 Esc 绕过。
+const (
+	endBreakCtrlQ      = "ctrl+q"
+	endBreakEsc        = "esc"
+	endBreakButtonOnly = "button"
+	defaultEndBreakKey = endBreakCtrlQ
+)
+
+// Config holds the work, break and end-break-shortcut settings.
 type Config struct {
-	WorkMinutes  int `json:"workMinutes"`
-	BreakMinutes int `json:"breakMinutes"`
+	WorkMinutes  int    `json:"workMinutes"`
+	BreakMinutes int    `json:"breakMinutes"`
+	EndBreakKey  string `json:"endBreakKey"`
+}
+
+// normalizeEndBreakKey 把非法或缺失的快捷键值回退到默认值。
+func normalizeEndBreakKey(v string) string {
+	switch v {
+	case endBreakCtrlQ, endBreakEsc, endBreakButtonOnly:
+		return v
+	default:
+		return defaultEndBreakKey
+	}
 }
 
 // configPath returns ~/.config/digital-wellbeing/config.json via XDG.
@@ -53,7 +72,11 @@ func clampMinutes(v, fallback int) int {
 // An unreadable or malformed file falls back to defaults rather than failing
 // startup: a broken config should never leave the user without reminders.
 func LoadConfig() *Config {
-	cfg := &Config{WorkMinutes: defaultWorkMinutes, BreakMinutes: defaultBreakMinutes}
+	cfg := &Config{
+		WorkMinutes:  defaultWorkMinutes,
+		BreakMinutes: defaultBreakMinutes,
+		EndBreakKey:  defaultEndBreakKey,
+	}
 
 	path, err := configPath()
 	if err != nil {
@@ -75,8 +98,9 @@ func LoadConfig() *Config {
 
 	// 只解析已知字段；未知字段被忽略，便于以后增加配置项而不破坏老文件。
 	var raw struct {
-		WorkMinutes  *int `json:"workMinutes"`
-		BreakMinutes *int `json:"breakMinutes"`
+		WorkMinutes  *int    `json:"workMinutes"`
+		BreakMinutes *int    `json:"breakMinutes"`
+		EndBreakKey  *string `json:"endBreakKey"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		log.Printf("配置 %s 解析失败: %v，使用默认值", path, err)
@@ -87,6 +111,9 @@ func LoadConfig() *Config {
 	}
 	if raw.BreakMinutes != nil {
 		cfg.BreakMinutes = clampMinutes(*raw.BreakMinutes, defaultBreakMinutes)
+	}
+	if raw.EndBreakKey != nil {
+		cfg.EndBreakKey = normalizeEndBreakKey(*raw.EndBreakKey)
 	}
 	return cfg
 }
@@ -99,6 +126,7 @@ func writeDefaultConfig(path string) error {
 	data, err := json.MarshalIndent(&Config{
 		WorkMinutes:  defaultWorkMinutes,
 		BreakMinutes: defaultBreakMinutes,
+		EndBreakKey:  defaultEndBreakKey,
 	}, "", "  ")
 	if err != nil {
 		return err

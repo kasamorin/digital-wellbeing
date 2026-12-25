@@ -13,7 +13,12 @@
 
   "pressEscToSkip": "Press Esc to skip",
   "@pressEscToSkip": {
-    "description": "Hint shown below the skip button."
+    "description": "Hint shown below the skip button when Esc is configured."
+  },
+
+  "pressCtrlQToSkip": "Press Ctrl+Q to skip",
+  "@pressCtrlQToSkip": {
+    "description": "Hint shown below the skip button when Ctrl+Q is configured."
   },
 
   "fiveMinutesUntilBreak": "5 minutes until break time",
@@ -37,6 +42,22 @@
   "breakMinutes": "Break (min)",
   "@breakMinutes": {
     "description": "Label of the break duration field in settings."
+  },
+  "endBreakKey": "End break",
+  "@endBreakKey": {
+    "description": "Label of the shortcut picker for ending a break in settings."
+  },
+  "endBreakCtrlQ": "Ctrl+Q",
+  "@endBreakCtrlQ": {
+    "description": "Shortcut option that ends the break with Ctrl+Q."
+  },
+  "endBreakEsc": "Esc",
+  "@endBreakEsc": {
+    "description": "Shortcut option that ends the break with Esc."
+  },
+  "endBreakButtonOnly": "Button only",
+  "@endBreakButtonOnly": {
+    "description": "Shortcut option that disables the key and requires clicking the button to end a break."
   },
   "startAtLogin": "Start at login",
   "@startAtLogin": {

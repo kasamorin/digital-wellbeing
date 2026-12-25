@@ -41,3 +41,26 @@ func TestLanguageIndex(t *testing.T) {
 		}
 	}
 }
+
+func TestEndBreakKeyIndex(t *testing.T) {
+	cases := map[string]int{
+		endBreakCtrlQ:      0,
+		endBreakEsc:        1,
+		endBreakButtonOnly: 2,
+		"unknown":          0,
+	}
+	for key, want := range cases {
+		if got := endBreakKeyIndex(key); got != want {
+			t.Errorf("endBreakKeyIndex(%q) = %d, want %d", key, got, want)
+		}
+	}
+}
+
+func TestEndBreakHint(t *testing.T) {
+	if endBreakHint(endBreakButtonOnly) != "" {
+		t.Error("button-only mode should have no shortcut hint")
+	}
+	if endBreakHint(endBreakEsc) == "" || endBreakHint(endBreakCtrlQ) == "" {
+		t.Error("Esc and Ctrl+Q modes should show a shortcut hint")
+	}
+}

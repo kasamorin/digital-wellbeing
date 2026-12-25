@@ -41,8 +41,21 @@ type app struct {
 	// 用时间点而不是逐秒递减，窗口重绘早晚都不会让倒计时漂移。
 	breakEndsAt time.Time
 	countdown   *ui.Signal[string]
+	hint        *ui.Signal[string]
 	tickStop    chan struct{}
 	cancel      context.CancelFunc
+}
+
+// endBreakHint 返回当前配置下的跳过提示文案；仅按钮模式没有快捷键提示。
+func endBreakHint(key string) string {
+	switch key {
+	case endBreakEsc:
+		return locales.PressEscToSkip()
+	case endBreakCtrlQ:
+		return locales.PressCtrlQToSkip()
+	default:
+		return ""
+	}
 }
 
 // view 构建全屏覆盖层。窗口只创建一次；倒计时文本绑定到 countdown 信号，
@@ -61,13 +74,26 @@ func (a *app) view() {
 		ui.PrimaryButton(locales.SkipBreak()).OnClick(func() {
 			a.skipBreak()
 		})
-		ui.Text(locales.PressEscToSkip()).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
+		ui.Text(a.hint).Style(s.FontSize(13), s.TextColor(s.Palette.TextMuted))
 	})
 
-	// Esc 与按钮等价：跳过休息。
+	// 按当前配置决定哪个快捷键与"跳过休息"按钮等价；仅按钮模式两者都不触发。
+	// 配置在运行时变化，因此回调里读取最新配置而不是捕获旧值。
 	ui.Shortcut(0, ui.KeyEscape, func() {
-		a.skipBreak()
+		if a.currentConfig().EndBreakKey == endBreakEsc {
+			a.skipBreak()
+		}
 	})
+	ui.Shortcut(ui.Ctrl, ui.KeyQ, func() {
+		if a.currentConfig().EndBreakKey == endBreakCtrlQ {
+			a.skipBreak()
+		}
+	})
+}
+
+// refreshHint 按当前配置和语言刷新休息覆盖层底部的快捷键提示。只从主线程调用。
+func (a *app) refreshHint() {
+	a.hint.Set(endBreakHint(a.currentConfig().EndBreakKey))
 }
 
 // updateCountdown 按截止时间重算倒计时。只从主线程调用。
@@ -231,7 +257,11 @@ func main() {
 	log.Printf("启动 digital-wellbeing — %d 分钟工作，%d 分钟休息",
 		cfg.WorkMinutes, cfg.BreakMinutes)
 
-	a := &app{cfg: cfg, countdown: ui.NewSignal("0:00")}
+	a := &app{
+		cfg:       cfg,
+		countdown: ui.NewSignal("0:00"),
+		hint:      ui.NewSignal(endBreakHint(cfg.EndBreakKey)),
+	}
 
 	// 覆盖层隐藏后 App 仍然运行；托盘负责退出。
 	mygo.App.OnWindowAllClosed(func() {})

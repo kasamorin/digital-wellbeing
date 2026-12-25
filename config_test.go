@@ -39,12 +39,53 @@ func TestClampMinutes(t *testing.T) {
 func TestLoadConfigCreatesDefault(t *testing.T) {
 	dir := withTempConfigDir(t)
 	cfg := LoadConfig()
-	if cfg.WorkMinutes != defaultWorkMinutes || cfg.BreakMinutes != defaultBreakMinutes {
+	if cfg.WorkMinutes != defaultWorkMinutes || cfg.BreakMinutes != defaultBreakMinutes ||
+		cfg.EndBreakKey != defaultEndBreakKey {
 		t.Fatalf("default config = %+v", cfg)
 	}
 	path := filepath.Join(dir, "digital-wellbeing", "config.json")
 	if _, err := os.Stat(path); err != nil {
 		t.Fatalf("default config not written: %v", err)
+	}
+}
+
+func TestNormalizeEndBreakKey(t *testing.T) {
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{endBreakCtrlQ, endBreakCtrlQ},
+		{endBreakEsc, endBreakEsc},
+		{endBreakButtonOnly, endBreakButtonOnly},
+		{"", defaultEndBreakKey},
+		{"unknown", defaultEndBreakKey},
+	}
+	for _, tc := range cases {
+		if got := normalizeEndBreakKey(tc.in); got != tc.want {
+			t.Errorf("normalizeEndBreakKey(%q) = %q, want %q", tc.in, got, tc.want)
+		}
+	}
+}
+
+func TestLoadConfigNormalizesEndBreakKey(t *testing.T) {
+	withTempConfigDir(t)
+	dir, _ := os.UserConfigDir()
+	path := filepath.Join(dir, "digital-wellbeing", "config.json")
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	// 老配置文件没有 endBreakKey：缺失应回退到默认；非法值也应回退。
+	if err := os.WriteFile(path, []byte(`{"workMinutes":20,"breakMinutes":5}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := LoadConfig().EndBreakKey; got != defaultEndBreakKey {
+		t.Errorf("missing endBreakKey = %q, want %q", got, defaultEndBreakKey)
+	}
+	if err := os.WriteFile(path, []byte(`{"endBreakKey":"bogus"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got := LoadConfig().EndBreakKey; got != defaultEndBreakKey {
+		t.Errorf("invalid endBreakKey = %q, want %q", got, defaultEndBreakKey)
 	}
 }
 
@@ -85,7 +126,7 @@ func TestLoadConfigMalformedJSON(t *testing.T) {
 
 func TestSaveAndReload(t *testing.T) {
 	withTempConfigDir(t)
-	want := &Config{WorkMinutes: 30, BreakMinutes: 7}
+	want := &Config{WorkMinutes: 30, BreakMinutes: 7, EndBreakKey: endBreakEsc}
 	if err := SaveConfig(want); err != nil {
 		t.Fatal(err)
 	}

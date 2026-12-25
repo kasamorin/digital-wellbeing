@@ -39,7 +39,7 @@ func In(locale string) Messages { return Messages{locale} }
 //
 // Heading of the fullscreen break overlay.
 func TakeABreak() string {
-	return i18n.Say(func(l string) string { return In(l).TakeABreak() })
+	return Catalog.Say("takeABreak", nil)
 }
 
 // TakeABreak says "Take a break"
@@ -55,7 +55,7 @@ func (msgs Messages) TakeABreak() string {
 //
 // Button that dismisses the break overlay early.
 func SkipBreak() string {
-	return i18n.Say(func(l string) string { return In(l).SkipBreak() })
+	return Catalog.Say("skipBreak", nil)
 }
 
 // SkipBreak says "Skip Break"
@@ -69,17 +69,33 @@ func (msgs Messages) SkipBreak() string {
 // PressEscToSkip says "Press Esc to skip"
 // in the language the app shows.
 //
-// Hint shown below the skip button.
+// Hint shown below the skip button when Esc is configured.
 func PressEscToSkip() string {
-	return i18n.Say(func(l string) string { return In(l).PressEscToSkip() })
+	return Catalog.Say("pressEscToSkip", nil)
 }
 
 // PressEscToSkip says "Press Esc to skip"
 // in the language of msgs.
 //
-// Hint shown below the skip button.
+// Hint shown below the skip button when Esc is configured.
 func (msgs Messages) PressEscToSkip() string {
 	return Catalog.Format(msgs.locale, "pressEscToSkip", nil)
+}
+
+// PressCtrlQToSkip says "Press Ctrl+Q to skip"
+// in the language the app shows.
+//
+// Hint shown below the skip button when Ctrl+Q is configured.
+func PressCtrlQToSkip() string {
+	return Catalog.Say("pressCtrlQToSkip", nil)
+}
+
+// PressCtrlQToSkip says "Press Ctrl+Q to skip"
+// in the language of msgs.
+//
+// Hint shown below the skip button when Ctrl+Q is configured.
+func (msgs Messages) PressCtrlQToSkip() string {
+	return Catalog.Format(msgs.locale, "pressCtrlQToSkip", nil)
 }
 
 // FiveMinutesUntilBreak says "5 minutes until break time"
@@ -87,7 +103,7 @@ func (msgs Messages) PressEscToSkip() string {
 //
 // Body of the desktop notification sent five minutes before the break.
 func FiveMinutesUntilBreak() string {
-	return i18n.Say(func(l string) string { return In(l).FiveMinutesUntilBreak() })
+	return Catalog.Say("fiveMinutesUntilBreak", nil)
 }
 
 // FiveMinutesUntilBreak says "5 minutes until break time"
@@ -103,7 +119,7 @@ func (msgs Messages) FiveMinutesUntilBreak() string {
 //
 // Tray menu item that ends the break reminder.
 func Quit() string {
-	return i18n.Say(func(l string) string { return In(l).Quit() })
+	return Catalog.Say("quit", nil)
 }
 
 // Quit says "Quit"
@@ -119,7 +135,7 @@ func (msgs Messages) Quit() string {
 //
 // Tray menu item that opens the settings window.
 func Settings() string {
-	return i18n.Say(func(l string) string { return In(l).Settings() })
+	return Catalog.Say("settings", nil)
 }
 
 // Settings says "Settings..."
@@ -135,7 +151,7 @@ func (msgs Messages) Settings() string {
 //
 // Label of the work duration field in settings.
 func WorkMinutes() string {
-	return i18n.Say(func(l string) string { return In(l).WorkMinutes() })
+	return Catalog.Say("workMinutes", nil)
 }
 
 // WorkMinutes says "Work (min)"
@@ -151,7 +167,7 @@ func (msgs Messages) WorkMinutes() string {
 //
 // Label of the break duration field in settings.
 func BreakMinutes() string {
-	return i18n.Say(func(l string) string { return In(l).BreakMinutes() })
+	return Catalog.Say("breakMinutes", nil)
 }
 
 // BreakMinutes says "Break (min)"
@@ -162,12 +178,78 @@ func (msgs Messages) BreakMinutes() string {
 	return Catalog.Format(msgs.locale, "breakMinutes", nil)
 }
 
+// EndBreakKey says "End break"
+// in the language the app shows.
+//
+// Label of the shortcut picker for ending a break in settings.
+func EndBreakKey() string {
+	return Catalog.Say("endBreakKey", nil)
+}
+
+// EndBreakKey says "End break"
+// in the language of msgs.
+//
+// Label of the shortcut picker for ending a break in settings.
+func (msgs Messages) EndBreakKey() string {
+	return Catalog.Format(msgs.locale, "endBreakKey", nil)
+}
+
+// EndBreakCtrlQ says "Ctrl+Q"
+// in the language the app shows.
+//
+// Shortcut option that ends the break with Ctrl+Q.
+func EndBreakCtrlQ() string {
+	return Catalog.Say("endBreakCtrlQ", nil)
+}
+
+// EndBreakCtrlQ says "Ctrl+Q"
+// in the language of msgs.
+//
+// Shortcut option that ends the break with Ctrl+Q.
+func (msgs Messages) EndBreakCtrlQ() string {
+	return Catalog.Format(msgs.locale, "endBreakCtrlQ", nil)
+}
+
+// EndBreakEsc says "Esc"
+// in the language the app shows.
+//
+// Shortcut option that ends the break with Esc.
+func EndBreakEsc() string {
+	return Catalog.Say("endBreakEsc", nil)
+}
+
+// EndBreakEsc says "Esc"
+// in the language of msgs.
+//
+// Shortcut option that ends the break with Esc.
+func (msgs Messages) EndBreakEsc() string {
+	return Catalog.Format(msgs.locale, "endBreakEsc", nil)
+}
+
+// EndBreakButtonOnly says "Button only"
+// in the language the app shows.
+//
+// Shortcut option that disables the key and requires clicking the button to
+// end a break.
+func EndBreakButtonOnly() string {
+	return Catalog.Say("endBreakButtonOnly", nil)
+}
+
+// EndBreakButtonOnly says "Button only"
+// in the language of msgs.
+//
+// Shortcut option that disables the key and requires clicking the button to
+// end a break.
+func (msgs Messages) EndBreakButtonOnly() string {
+	return Catalog.Format(msgs.locale, "endBreakButtonOnly", nil)
+}
+
 // StartAtLogin says "Start at login"
 // in the language the app shows.
 //
 // Toggle for launching the app at login.
 func StartAtLogin() string {
-	return i18n.Say(func(l string) string { return In(l).StartAtLogin() })
+	return Catalog.Say("startAtLogin", nil)
 }
 
 // StartAtLogin says "Start at login"
@@ -183,7 +265,7 @@ func (msgs Messages) StartAtLogin() string {
 //
 // Label of the language picker in settings.
 func Language() string {
-	return i18n.Say(func(l string) string { return In(l).Language() })
+	return Catalog.Say("language", nil)
 }
 
 // Language says "Language"
@@ -199,7 +281,7 @@ func (msgs Messages) Language() string {
 //
 // Language option that follows the system preference.
 func SystemLanguage() string {
-	return i18n.Say(func(l string) string { return In(l).SystemLanguage() })
+	return Catalog.Say("systemLanguage", nil)
 }
 
 // SystemLanguage says "System"
@@ -215,7 +297,7 @@ func (msgs Messages) SystemLanguage() string {
 //
 // Language option for English.
 func EnglishLanguage() string {
-	return i18n.Say(func(l string) string { return In(l).EnglishLanguage() })
+	return Catalog.Say("englishLanguage", nil)
 }
 
 // EnglishLanguage says "English"
@@ -231,7 +313,7 @@ func (msgs Messages) EnglishLanguage() string {
 //
 // Language option for Simplified Chinese.
 func ChineseLanguage() string {
-	return i18n.Say(func(l string) string { return In(l).ChineseLanguage() })
+	return Catalog.Say("chineseLanguage", nil)
 }
 
 // ChineseLanguage says "简体中文"
@@ -247,7 +329,7 @@ func (msgs Messages) ChineseLanguage() string {
 //
 // Hint shown in the settings window.
 func ChangesNextCycle() string {
-	return i18n.Say(func(l string) string { return In(l).ChangesNextCycle() })
+	return Catalog.Say("changesNextCycle", nil)
 }
 
 // ChangesNextCycle says "Duration changes apply from the next work period."
@@ -263,7 +345,7 @@ func (msgs Messages) ChangesNextCycle() string {
 //
 // Button that saves settings.
 func Save() string {
-	return i18n.Say(func(l string) string { return In(l).Save() })
+	return Catalog.Say("save", nil)
 }
 
 // Save says "Save"
@@ -279,7 +361,7 @@ func (msgs Messages) Save() string {
 //
 // Button that closes settings without saving.
 func Cancel() string {
-	return i18n.Say(func(l string) string { return In(l).Cancel() })
+	return Catalog.Say("cancel", nil)
 }
 
 // Cancel says "Cancel"
@@ -295,7 +377,7 @@ func (msgs Messages) Cancel() string {
 //
 // Error shown when a duration field is invalid.
 func InvalidMinutes() string {
-	return i18n.Say(func(l string) string { return In(l).InvalidMinutes() })
+	return Catalog.Say("invalidMinutes", nil)
 }
 
 // InvalidMinutes says "Enter a whole number between 1 and 1440."
@@ -311,7 +393,7 @@ func (msgs Messages) InvalidMinutes() string {
 //
 // Error shown when writing settings fails.
 func SaveFailed() string {
-	return i18n.Say(func(l string) string { return In(l).SaveFailed() })
+	return Catalog.Say("saveFailed", nil)
 }
 
 // SaveFailed says "Could not save settings. Check the log for details."
@@ -327,7 +409,7 @@ func (msgs Messages) SaveFailed() string {
 //
 // Tray menu item that opens the statistics window.
 func Stats() string {
-	return i18n.Say(func(l string) string { return In(l).Stats() })
+	return Catalog.Say("stats", nil)
 }
 
 // Stats says "Statistics..."
@@ -343,7 +425,7 @@ func (msgs Messages) Stats() string {
 //
 // Title of the statistics window.
 func StatsTitle() string {
-	return i18n.Say(func(l string) string { return In(l).StatsTitle() })
+	return Catalog.Say("statsTitle", nil)
 }
 
 // StatsTitle says "Statistics"
@@ -359,7 +441,7 @@ func (msgs Messages) StatsTitle() string {
 //
 // Label of today's summary card.
 func StatsToday() string {
-	return i18n.Say(func(l string) string { return In(l).StatsToday() })
+	return Catalog.Say("statsToday", nil)
 }
 
 // StatsToday says "Today"
@@ -375,7 +457,7 @@ func (msgs Messages) StatsToday() string {
 //
 // Label of the card counting focused minutes today.
 func StatsFocus() string {
-	return i18n.Say(func(l string) string { return In(l).StatsFocus() })
+	return Catalog.Say("statsFocus", nil)
 }
 
 // StatsFocus says "Focus"
@@ -391,7 +473,7 @@ func (msgs Messages) StatsFocus() string {
 //
 // Label of focused minutes in the CLI output.
 func StatsFocusMinutes() string {
-	return i18n.Say(func(l string) string { return In(l).StatsFocusMinutes() })
+	return Catalog.Say("statsFocusMinutes", nil)
 }
 
 // StatsFocusMinutes says "Focus minutes"
@@ -407,7 +489,7 @@ func (msgs Messages) StatsFocusMinutes() string {
 //
 // Label of skipped breaks, used in cards, tables and CLI.
 func StatsSkipped() string {
-	return i18n.Say(func(l string) string { return In(l).StatsSkipped() })
+	return Catalog.Say("statsSkipped", nil)
 }
 
 // StatsSkipped says "Skipped"
@@ -423,7 +505,7 @@ func (msgs Messages) StatsSkipped() string {
 //
 // Heading above the bar chart.
 func StatsChartTitle() string {
-	return i18n.Say(func(l string) string { return In(l).StatsChartTitle() })
+	return Catalog.Say("statsChartTitle", nil)
 }
 
 // StatsChartTitle says "Last 14 days"
@@ -439,7 +521,7 @@ func (msgs Messages) StatsChartTitle() string {
 //
 // Heading above the per-day table.
 func StatsDetailTitle() string {
-	return i18n.Say(func(l string) string { return In(l).StatsDetailTitle() })
+	return Catalog.Say("statsDetailTitle", nil)
 }
 
 // StatsDetailTitle says "Daily detail"
@@ -455,7 +537,7 @@ func (msgs Messages) StatsDetailTitle() string {
 //
 // Date column of the statistics table.
 func StatsDate() string {
-	return i18n.Say(func(l string) string { return In(l).StatsDate() })
+	return Catalog.Say("statsDate", nil)
 }
 
 // StatsDate says "Date"
@@ -471,7 +553,7 @@ func (msgs Messages) StatsDate() string {
 //
 // Column counting finished work periods, used in the table and CLI.
 func StatsCompleted() string {
-	return i18n.Say(func(l string) string { return In(l).StatsCompleted() })
+	return Catalog.Say("statsCompleted", nil)
 }
 
 // StatsCompleted says "Completed"
@@ -487,7 +569,7 @@ func (msgs Messages) StatsCompleted() string {
 //
 // Minutes column of the statistics table.
 func StatsMinutes() string {
-	return i18n.Say(func(l string) string { return In(l).StatsMinutes() })
+	return Catalog.Say("statsMinutes", nil)
 }
 
 // StatsMinutes says "Minutes"
@@ -503,7 +585,7 @@ func (msgs Messages) StatsMinutes() string {
 //
 // Label of the summary row in the statistics table.
 func StatsTotal() string {
-	return i18n.Say(func(l string) string { return In(l).StatsTotal() })
+	return Catalog.Say("statsTotal", nil)
 }
 
 // StatsTotal says "Total"
@@ -519,7 +601,7 @@ func (msgs Messages) StatsTotal() string {
 //
 // Usage line printed when the stats command is invalid.
 func StatsUsage() string {
-	return i18n.Say(func(l string) string { return In(l).StatsUsage() })
+	return Catalog.Say("statsUsage", nil)
 }
 
 // StatsUsage says "Usage: digital-wellbeing stats [today|week|all]"
@@ -535,7 +617,7 @@ func (msgs Messages) StatsUsage() string {
 //
 // Error printed when the CLI cannot read the history file.
 func StatsReadFailed() string {
-	return i18n.Say(func(l string) string { return In(l).StatsReadFailed() })
+	return Catalog.Say("statsReadFailed", nil)
 }
 
 // StatsReadFailed says "Could not read statistics. Check the log for details."

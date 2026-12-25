@@ -25,6 +25,9 @@ const (
 
 var languageTags = []string{localeSystem, localeEnglish, localeChinese}
 
+// 结束休息快捷键的选项顺序与配置值一一对应。
+var endBreakKeys = []string{endBreakCtrlQ, endBreakEsc, endBreakButtonOnly}
+
 var errInvalidMinutes = errors.New("invalid minutes")
 
 // settingsState 是当前窗口的表单状态。MyGo 1.0 的 view 只运行一次，
@@ -34,6 +37,7 @@ type settingsState struct {
 
 	work        *ui.Signal[string]
 	rest        *ui.Signal[string]
+	endBreakKey *ui.Signal[int]
 	openAtLogin *ui.Signal[bool]
 	language    *ui.Signal[int]
 	message     *ui.Signal[string]
@@ -45,6 +49,7 @@ func newSettingsState(a *app) *settingsState {
 		app:         a,
 		work:        ui.NewSignal(""),
 		rest:        ui.NewSignal(""),
+		endBreakKey: ui.NewSignal(0),
 		openAtLogin: ui.NewSignal(false),
 		language:    ui.NewSignal(0),
 		message:     ui.NewSignal(""),
@@ -58,6 +63,7 @@ func (s *settingsState) reset() {
 	cfg := s.app.currentConfig()
 	s.work.Set(strconv.Itoa(cfg.WorkMinutes))
 	s.rest.Set(strconv.Itoa(cfg.BreakMinutes))
+	s.endBreakKey.Set(endBreakKeyIndex(cfg.EndBreakKey))
 	s.openAtLogin.Set(mygo.App.OpenAtLogin())
 	s.language.Set(languageIndex(mygo.App.ChosenLocale()))
 	s.message.Set("")
@@ -67,6 +73,16 @@ func (s *settingsState) reset() {
 func languageIndex(tag string) int {
 	for i, candidate := range languageTags {
 		if candidate == tag {
+			return i
+		}
+	}
+	return 0
+}
+
+// endBreakKeyIndex 把配置里的快捷键值映射到选项索引。
+func endBreakKeyIndex(key string) int {
+	for i, candidate := range endBreakKeys {
+		if candidate == key {
 			return i
 		}
 	}
@@ -94,6 +110,11 @@ func (s *settingsState) view() {
 		ui.Row().Style(style.Gap(12)).Children(func() {
 			ui.Text(locales.BreakMinutes()).Style(style.Width(130))
 			ui.TextInput(s.rest)
+		})
+		ui.Row().Style(style.Gap(12)).Children(func() {
+			ui.Text(locales.EndBreakKey()).Style(style.Width(130))
+			ui.Segmented(s.endBreakKey,
+				locales.EndBreakCtrlQ(), locales.EndBreakEsc(), locales.EndBreakButtonOnly())
 		})
 		ui.Switch(s.openAtLogin, locales.StartAtLogin())
 		ui.Row().Style(style.Gap(12)).Children(func() {
@@ -134,6 +155,7 @@ func (s *settingsState) save() {
 	cfg := s.app.currentConfig()
 	cfg.WorkMinutes = work
 	cfg.BreakMinutes = rest
+	cfg.EndBreakKey = endBreakKeys[s.endBreakKey.Peek()]
 	if err := SaveConfig(&cfg); err != nil {
 		log.Printf("保存设置失败: %v", err)
 		s.message.Set(locales.SaveFailed())
@@ -148,6 +170,7 @@ func (s *settingsState) save() {
 		return
 	}
 	mygo.App.SetLocale(languageTags[s.language.Peek()])
+	s.app.refreshHint()
 
 	s.message.Set("")
 	s.app.hideSettings()
@@ -160,8 +183,8 @@ func (a *app) openSettings() {
 		a.settings = s
 		a.settingsWin = mygo.NewWindow(mygo.WindowOptions{
 			Title:   locales.Settings(),
-			Width:   460,
-			Height:  400,
+			Width:   480,
+			Height:  450,
 			Content: ui.View(s.view),
 		})
 		// 关闭后丢弃状态，下次打开重新读取最新值。
