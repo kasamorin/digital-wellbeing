@@ -36,6 +36,10 @@
   "statsCompleted": "完成",
   "statsMinutes": "分钟",
   "statsTotal": "合计",
-  "statsUsage": "用法: digital-wellbeing stats [today|week|all]",
-  "statsReadFailed": "无法读取统计数据，请查看日志了解详情。"
+  "statsUsage": "用法: digital-wellbeing stats [today|week|all|days]",
+  "statsReadFailed": "无法读取统计数据，请查看日志了解详情。",
+  "cliHelp": "用法: digital-wellbeing [选项]\n  -d, --daemon   已废弃，程序始终前台运行\n  -f, --fg       已废弃，程序始终前台运行\n  -h, --help     显示本帮助\n  stats [today|week|all|days]  显示统计（只读；days 列出最近 14 天明细）\n  config [show | set <键> <值>]  查看或修改设置\n    键: workMinutes, breakMinutes, endBreakKey, openAtLogin, language\n    endBreakKey: ctrl+q | esc | button\n    language: system | en | zh-Hans",
+  "configUsage": "用法: digital-wellbeing config [show | set <键> <值>]",
+  "invalidConfigKey": "未知的设置项。可用键: workMinutes, breakMinutes, endBreakKey, openAtLogin, language。",
+  "invalidConfigValue": "该设置项的值无效。"
 }

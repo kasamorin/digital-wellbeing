@@ -148,12 +148,29 @@
   "@statsTotal": {
     "description": "Label of the summary row in the statistics table."
   },
-  "statsUsage": "Usage: digital-wellbeing stats [today|week|all]",
+  "statsUsage": "Usage: digital-wellbeing stats [today|week|all|days]",
   "@statsUsage": {
     "description": "Usage line printed when the stats command is invalid."
   },
   "statsReadFailed": "Could not read statistics. Check the log for details.",
   "@statsReadFailed": {
     "description": "Error printed when the CLI cannot read the history file."
+  },
+
+  "cliHelp": "Usage: digital-wellbeing [options]\n  -d, --daemon   Deprecated, always runs in the foreground\n  -f, --fg       Deprecated, always runs in the foreground\n  -h, --help     Show this help\n  stats [today|week|all|days]  Show statistics (read-only; days lists the last 14 days)\n  config [show | set <key> <value>]  View or change settings\n    keys: workMinutes, breakMinutes, endBreakKey, openAtLogin, language\n    endBreakKey: ctrl+q | esc | button\n    language: system | en | zh-Hans",
+  "@cliHelp": {
+    "description": "Full CLI help text."
+  },
+  "configUsage": "Usage: digital-wellbeing config [show | set <key> <value>]",
+  "@configUsage": {
+    "description": "Usage line printed when the config command is invalid."
+  },
+  "invalidConfigKey": "Unknown setting. Valid keys: workMinutes, breakMinutes, endBreakKey, openAtLogin, language.",
+  "@invalidConfigKey": {
+    "description": "Error printed when an unknown config key is given."
+  },
+  "invalidConfigValue": "Invalid value for this setting.",
+  "@invalidConfigValue": {
+    "description": "Error printed when a config value is out of range or malformed."
   }
 }

@@ -207,32 +207,22 @@ func cliLocale() string {
 	return ""
 }
 
-// runStatsCLI 实现 `digital-wellbeing stats [today|week|all]`。
+// runStatsCLI 实现 `digital-wellbeing stats [today|week|all|days]`。
+// days 输出与 GUI 明细表一致的 14 天逐日数据；其余按范围输出三行汇总。
 // 返回进程退出码：0 成功，1 读取失败，2 参数错误。
 func runStatsCLI(args []string) int {
 	msgs := locales.In(cliLocale())
 	period := "week"
 	if len(args) > 0 {
-		switch args[0] {
-		case "-h", "--help":
-			fmt.Println(msgs.StatsUsage())
-			return 0
-		default:
-			period = args[0]
-		}
+		period = args[0]
 	}
-	if len(args) > 1 || (period != "today" && period != "week" && period != "all") {
+	if period == "-h" || period == "--help" {
+		fmt.Println(msgs.StatsUsage())
+		return 0
+	}
+	if len(args) > 1 || (period != "today" && period != "week" && period != "all" && period != "days") {
 		fmt.Fprintln(os.Stderr, msgs.StatsUsage())
 		return 2
-	}
-
-	now := time.Now()
-	var since time.Time
-	switch period {
-	case "today":
-		since = localDay(now)
-	case "week":
-		since = localDay(now).AddDate(0, 0, -6)
 	}
 
 	events, err := readEvents()
@@ -240,9 +230,34 @@ func runStatsCLI(args []string) int {
 		fmt.Fprintln(os.Stderr, msgs.StatsReadFailed())
 		return 1
 	}
+	if period == "days" {
+		printDailyTable(msgs, aggregateByDay(events, recentDays(chartDays, time.Now())))
+		return 0
+	}
+
+	var since time.Time
+	switch period {
+	case "today":
+		since = localDay(time.Now())
+	case "week":
+		since = localDay(time.Now()).AddDate(0, 0, -6)
+	}
 	completed, minutes, skipped := summarize(events, since)
 	fmt.Printf("%s: %d\n", msgs.StatsCompleted(), completed)
 	fmt.Printf("%s: %d\n", msgs.StatsFocusMinutes(), minutes)
 	fmt.Printf("%s: %d\n", msgs.StatsSkipped(), skipped)
 	return 0
+}
+
+// printDailyTable 按 GUI 明细表的列顺序输出逐日统计与合计行，制表符分隔便于脚本解析。
+func printDailyTable(msgs locales.Messages, days []DayStats) {
+	fmt.Printf("%s\t%s\t%s\t%s\n",
+		msgs.StatsDate(), msgs.StatsCompleted(), msgs.StatsMinutes(), msgs.StatsSkipped())
+	for _, day := range days {
+		fmt.Printf("%s\t%d\t%d\t%d\n",
+			day.Date.Format("2006-01-02"), day.Completed, day.Minutes, day.Skipped)
+	}
+	completed, minutes, skipped := totals(days)
+	fmt.Printf("%s\t%d\t%d\t%d\n",
+		msgs.StatsTotal(), completed, minutes, skipped)
 }

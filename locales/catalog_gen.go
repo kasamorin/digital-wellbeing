@@ -596,7 +596,7 @@ func (msgs Messages) StatsTotal() string {
 	return Catalog.Format(msgs.locale, "statsTotal", nil)
 }
 
-// StatsUsage says "Usage: digital-wellbeing stats [today|week|all]"
+// StatsUsage says "Usage: digital-wellbeing stats [today|week|all|days]"
 // in the language the app shows.
 //
 // Usage line printed when the stats command is invalid.
@@ -604,7 +604,7 @@ func StatsUsage() string {
 	return Catalog.Say("statsUsage", nil)
 }
 
-// StatsUsage says "Usage: digital-wellbeing stats [today|week|all]"
+// StatsUsage says "Usage: digital-wellbeing stats [today|week|all|days]"
 // in the language of msgs.
 //
 // Usage line printed when the stats command is invalid.
@@ -626,4 +626,68 @@ func StatsReadFailed() string {
 // Error printed when the CLI cannot read the history file.
 func (msgs Messages) StatsReadFailed() string {
 	return Catalog.Format(msgs.locale, "statsReadFailed", nil)
+}
+
+// CliHelp says "Usage: digital-wellbeing [options]\n  -d, --daemon   Deprecated, always runs in the foreground\n  -f, --fg       Deprec…"
+// in the language the app shows.
+//
+// Full CLI help text.
+func CliHelp() string {
+	return Catalog.Say("cliHelp", nil)
+}
+
+// CliHelp says "Usage: digital-wellbeing [options]\n  -d, --daemon   Deprecated, always runs in the foreground\n  -f, --fg       Deprec…"
+// in the language of msgs.
+//
+// Full CLI help text.
+func (msgs Messages) CliHelp() string {
+	return Catalog.Format(msgs.locale, "cliHelp", nil)
+}
+
+// ConfigUsage says "Usage: digital-wellbeing config [show | set <key> <value>]"
+// in the language the app shows.
+//
+// Usage line printed when the config command is invalid.
+func ConfigUsage() string {
+	return Catalog.Say("configUsage", nil)
+}
+
+// ConfigUsage says "Usage: digital-wellbeing config [show | set <key> <value>]"
+// in the language of msgs.
+//
+// Usage line printed when the config command is invalid.
+func (msgs Messages) ConfigUsage() string {
+	return Catalog.Format(msgs.locale, "configUsage", nil)
+}
+
+// InvalidConfigKey says "Unknown setting. Valid keys: workMinutes, breakMinutes, endBreakKey, openAtLogin, language."
+// in the language the app shows.
+//
+// Error printed when an unknown config key is given.
+func InvalidConfigKey() string {
+	return Catalog.Say("invalidConfigKey", nil)
+}
+
+// InvalidConfigKey says "Unknown setting. Valid keys: workMinutes, breakMinutes, endBreakKey, openAtLogin, language."
+// in the language of msgs.
+//
+// Error printed when an unknown config key is given.
+func (msgs Messages) InvalidConfigKey() string {
+	return Catalog.Format(msgs.locale, "invalidConfigKey", nil)
+}
+
+// InvalidConfigValue says "Invalid value for this setting."
+// in the language the app shows.
+//
+// Error printed when a config value is out of range or malformed.
+func InvalidConfigValue() string {
+	return Catalog.Say("invalidConfigValue", nil)
+}
+
+// InvalidConfigValue says "Invalid value for this setting."
+// in the language of msgs.
+//
+// Error printed when a config value is out of range or malformed.
+func (msgs Messages) InvalidConfigValue() string {
+	return Catalog.Format(msgs.locale, "invalidConfigValue", nil)
 }

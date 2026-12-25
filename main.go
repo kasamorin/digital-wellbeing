@@ -238,23 +238,10 @@ func (a *app) setupTray() {
 }
 
 func main() {
-	// stats 是只读子命令，在 MyGo 应用启动前运行；输出不混入托盘日志。
-	if len(os.Args) > 1 && os.Args[1] == "stats" {
-		os.Exit(runStatsCLI(os.Args[2:]))
-	}
-
-	// 命令行兼容：旧版的 -d/--daemon 与 -f/--fg 不再改变行为，
-	// 保留参数避免老脚本报错；--help 打印用法。
-	for _, arg := range os.Args[1:] {
-		switch arg {
-		case "-h", "--help":
-			fmt.Println("用法: digital-wellbeing [选项]")
-			fmt.Println("  -d, --daemon  已废弃，程序始终前台运行")
-			fmt.Println("  -f, --fg      已废弃，程序始终前台运行")
-			fmt.Println("  -h, --help    显示本帮助")
-			fmt.Println("  stats [today|week|all]  显示统计（只读）")
-			return
-		}
+	// 统计与设置子命令在 MyGo 应用启动前运行；输出不混入托盘日志，
+	// 也不需要事件循环，因此能在无显示环境下被脚本调用。
+	if handled, code := runCLI(os.Args[1:]); handled {
+		os.Exit(code)
 	}
 
 	// 单实例锁在 Run 之前取得：重复启动直接退出，避免两个计时器同时弹窗。
