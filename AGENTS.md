@@ -2,7 +2,7 @@
 
 This file provides guidance to AI coding agents working on this repository.
 `main` is the Go + MyGo implementation; the old C/C++ version is preserved only
-in the `v1.x` tags and Git history. The current released version is `2.3.1`;
+in the `v1.x` tags and Git history. The current released version is `2.3.2`;
 development tracks MyGo v1.0.0-beta.16. The project is a pomodoro break
 reminder: describe it by what it does, not by the UI toolkit it happens to use.
 
@@ -36,7 +36,7 @@ reminder: describe it by what it does, not by the UI toolkit it happens to use.
 - Do not submit to AUR. Other distributions are not officially packaged;
   users may build from the generic tarball or from source.
 - Releases are built by GitHub Actions from `v*` tags, on `main` only. The
-  released version is `2.3.1`; `mygo.json`, the ebuild filename and the tag
+  released version is `2.3.2`; `mygo.json`, the ebuild filename and the tag
   must agree. The release workflow also verifies that the tag commit is an
   ancestor of `main`. Do not install Docker locally or reproduce packaging in
   containers.
@@ -58,7 +58,7 @@ reminder: describe it by what it does, not by the UI toolkit it happens to use.
 - Write comments and documentation for nontrivial code, and run the relevant
   checks after every change.
 - Upgrade MyGo only when v1.0.0 stable ships, or a beta fixes a problem we
-  actually hit. Do not chase every beta; `v2.3.1` is the rollback point. After
+  actually hit. Do not chase every beta; `v2.3.2` is the rollback point. After
   any upgrade run the full check list below plus a GUI smoke test.
 - This machine is Bedrock Linux. The Gentoo stratum can be used for ebuild
   checks when needed; `strat` may fail in a restricted sandbox because it
@@ -68,7 +68,7 @@ reminder: describe it by what it does, not by the UI toolkit it happens to use.
 ## Build & dev commands
 
 ```bash
-go test ./...                       # unit tests (config, state, settings, stats)
+go test ./...                       # unit tests (config, state, settings, stats, CLI)
 go vet ./...                        # Go static checks
 go tool mygo vet .                  # MyGo UI lifetime checks
 gofmt -l .                          # formatting check
@@ -83,8 +83,9 @@ go tool mygo build -platform linux/amd64   # tarball + deb + rpm + PKGBUILD
 `mygo build` writes to `build/linux-<arch>/`. In restricted sandboxes set
 `GOPROXY=https://goproxy.cn,direct`, `CGO_ENABLED=0` and a writable `GOCACHE`.
 A full local `mygo build` may still be blocked by the sandbox; CI is the
-authoritative packaging path. `digital-wellbeing stats [today|week|all]` can be
-run directly against the built binary to check the CLI without starting the GUI.
+authoritative packaging path. `digital-wellbeing stats [today|week|all|days]`
+and `digital-wellbeing config [show|set ...]` can be run directly against the
+built binary to check the CLI without starting the GUI.
 
 ## Architecture
 
@@ -146,6 +147,22 @@ changes apply from the next work period without locks inside the state machine.
 Recording hooks live in the callbacks (`onBreak` records `done`, `skipBreak`
 records `skipped`); `state.go` stays free of IO.
 
+### `cli.go` and `platform_settings.go`
+
+`runCLI` runs before `App.Run` and routes `--help`, `stats` and `config`;
+unknown flags print help and return exit code 2, while `-d/--daemon` and
+`-f/--fg` fall through to the GUI. Exit codes: 0 success, 1 IO failure, 2 usage.
+
+`config [show | set <key> <value>]` covers all five GUI settings: `workMinutes`,
+`breakMinutes`, `endBreakKey` in `config.json`, plus `openAtLogin` and `language`
+through `platform_settings.go`. It prints stable `key=value` lines for scripts.
+`platform_settings.go` reads/writes the same XDG files as MyGo (`autostart/<identifier>.desktop`
+and `<name>/locale`), formatted to match MyGo v1.0.0-beta.16, because MyGo's
+`SetOpenAtLogin` / `SetLocale` require the main-thread event loop that the CLI
+does not start. Keep these formats in sync when upgrading MyGo. Settings changed
+from the CLI take effect for a running GUI instance on its next launch (durations
+from the next work period); `cli_test.go` verifies the on-disk format.
+
 ### `settings.go`
 
 Owns the settings window and form signals. `parseMinutes` validates input before
@@ -160,8 +177,9 @@ reflects both the new shortcut and the new language.
 `stats.go` is the data and CLI layer with no MyGo UI dependency: it appends JSONL
 events to `$XDG_DATA_HOME/digital-wellbeing/history.jsonl` (or `~/.local/share`),
 skips malformed lines, buckets events into local calendar days and prints the
-`stats` CLI summary. `recordEvent` serializes appends because both the timer
-goroutine and the main thread can write.
+`stats` CLI summary (`today|week|all`) or the 14-day `days` detail table with the
+same aggregation as the GUI. `recordEvent` serializes appends because both the
+timer goroutine and the main thread can write.
 
 `stats_ui.go` owns the statistics window. Its root fills the window and wraps all
 content in a `ui.ScrollView` so the 14-day bar chart, the 14-row detail table and
@@ -194,21 +212,21 @@ Three fields, at `~/.config/digital-wellbeing/config.json` (respects
 Missing, malformed or out-of-range values fall back to defaults, so older config
 files without `endBreakKey` keep working. `SaveConfig` creates parent directories.
 Language and autostart are deliberately NOT stored here: MyGo already persists
-them.
+them (and `platform_settings.go` mirrors those files for the CLI).
 
 ### i18n
 
 MyGo ARB-style catalogs in `locales/`: `en.json` is the source language,
-`zh-Hans.json` is Simplified Chinese. All user-facing strings go through the
-generated functions in `locales/catalog_gen.go`; do NOT edit that file by hand —
-run `go tool mygo generate .` after changing a catalog. Keep catalogs in sync
-with `go tool mygo i18n check .`. The CLI selects Chinese from the `zh` prefix of
-`LC_ALL` / `LANG` before MyGo starts.
+`zh-Hans.json` is Simplified Chinese. All user-facing strings — including CLI
+help and errors — go through the generated functions in `locales/catalog_gen.go`;
+do NOT edit that file by hand — run `go tool mygo generate .` after changing a
+catalog. Keep catalogs in sync with `go tool mygo i18n check .`. The CLI selects
+Chinese from the `zh` prefix of `LC_ALL` / `LANG` before MyGo starts.
 
 ### Packaging
 
 - `mygo.json` and the ebuild filename carry the release version (currently
-  `2.3.1`); they must agree with the `v*` tag.
+  `2.3.2`); they must agree with the `v*` tag.
 - `mygo.json`: app metadata, i18n directory and Linux formats (`deb`, `rpm`,
   `pkgbuild`; the generic tarball is always written by MyGo). Windows are hosted
   with `webview: false`.
@@ -232,9 +250,9 @@ See `docs/PACKAGING.md` for release details.
   and platform quirks in Chinese where the rest of the file is Chinese, in
   English otherwise.
 - Keep the state machine free of UI and IO dependencies; UI code belongs in
-  `main.go`, `settings.go` and `stats_ui.go`.
-- The only CLI subcommand is `stats`; `-d/--daemon` and `-f/--fg` are accepted
-  but ignored for compatibility. Do not add other subcommands without a clear need.
+  `main.go`, `settings.go` and `stats_ui.go`, CLI code in `cli.go` and `stats.go`.
+- CLI subcommands are `stats` and `config`; `-d/--daemon` and `-f/--fg` are
+  accepted but ignored for compatibility. Keep CLI parity when adding features.
 - Validate user input at the boundary and show a specific error; never write an
   invalid config silently.
 - Do not commit build artifacts (`build/`, `vendor/`) or generated `.mo` files.

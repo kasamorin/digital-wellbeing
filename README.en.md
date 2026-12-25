@@ -9,10 +9,10 @@ A lightweight pomodoro-style break reminder that helps you focus and take regula
 breaks, with per-day focus statistics.
 
 > **Note:** This project is entirely developed by AI. The current stable release is
-> **v2.3.1**. The old C/C++ implementation is preserved in the `v1.x` tags and Git history.
-> v2.3.1 upgrades MyGo to v1.0.0-beta.16, makes the end-break shortcut configurable,
-> adds wheel scrolling to the statistics window, and fixes tray menu labels not
-> refreshing after a language change.
+> **v2.3.2**. The old C/C++ implementation is preserved in the `v1.x` tags and Git history.
+> v2.3.2 brings the CLI to parity with (or beyond) the GUI: all five settings are
+> readable and writable from the command line, and daily statistics can be listed
+> as a table.
 
 ## How it works
 
@@ -47,16 +47,16 @@ fails. A feature is welcome only when it helps both sides.
 
 | Arch | Tarball |
 |------|---------|
-| x86_64 | `digital-wellbeing-2.3.1-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.3.1-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.3.2-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.3.2-linux-arm64.tar.gz` |
 
 **`install.sh` is a separate companion asset in the Release, not a file inside the
 tarball.** Download the matching `.tar.gz` and `install.sh` into the same directory:
 
 ```bash
-sha256sum -c digital-wellbeing-2.3.1-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.3.2-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.3.1-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.3.2-linux-amd64.tar.gz
 ```
 
 If `install.sh` and the tarball are in the same directory, plain `sh install.sh`
@@ -68,22 +68,22 @@ Use `sh install.sh --uninstall` to remove it.
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.3.1_amd64.deb
+sudo apt install ./digital-wellbeing_2.3.2_amd64.deb
 ```
 
 ### Fedora / RHEL-like
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.3.1-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.3.2-1.x86_64.rpm
 ```
 
 ### Arch Linux (recommended: install the Release package)
 
-Releases provide `digital-wellbeing-2.3.1-1-x86_64.pkg.tar.zst` for direct installation:
+Releases provide `digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst` for direct installation:
 
 ```bash
-sha256sum -c digital-wellbeing-2.3.1-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./digital-wellbeing-2.3.1-1-x86_64.pkg.tar.zst
+sha256sum -c digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst
 ```
 
 CI builds it by running `makepkg` on the packaging config inside an
@@ -106,7 +106,7 @@ tarball on aarch64: Arch Linux upstream only ships x86_64 packages.
 
 ### Gentoo
 
-An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.1.ebuild`.
+An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.2.ebuild`.
 Copy it into a local overlay; Portage fetches the vendor tarball from the release:
 
 ```bash
@@ -142,7 +142,17 @@ digital-wellbeing --daemon     # legacy, ignored (always foreground)
 digital-wellbeing stats        # statistics for the last 7 days (read-only)
 digital-wellbeing stats today  # statistics for today
 digital-wellbeing stats all    # statistics for the whole history
+digital-wellbeing stats days   # 14-day daily detail table
+digital-wellbeing config              # show all settings
+digital-wellbeing config show         # same
+digital-wellbeing config set <key> <value> # change one setting
 ```
+
+The CLI matches or exceeds the GUI: every setting in the settings window can be
+viewed and changed from the command line, and the daily statistics table is
+available to scripts. All subcommands run before MyGo starts, need no display,
+and keep their output separate from tray logs. Exit codes: 0 success, 1 read/write
+failure, 2 argument error; errors go to stderr.
 
 Tray menu:
 
@@ -150,13 +160,35 @@ Tray menu:
 - **Statistics...**: open the statistics window (14-day bar chart + scrollable daily detail)
 - **Quit**: stop the loop and exit
 
-### Settings window
+### Settings
+
+Use the tray settings window or the command line:
+
+```bash
+digital-wellbeing config set workMinutes 30
+digital-wellbeing config set breakMinutes 5
+digital-wellbeing config set endBreakKey ctrl+q     # ctrl+q | esc | button
+digital-wellbeing config set openAtLogin true       # true | false
+digital-wellbeing config set language zh-Hans       # system | en | zh-Hans
+```
+
+`config` / `config show` prints all five values as stable `key=value` lines for
+script parsing:
+
+```
+workMinutes=25
+breakMinutes=5
+endBreakKey=ctrl+q
+openAtLogin=false
+language=system
+```
 
 Duration fields accept whole numbers from 1 to 1440. Invalid input shows an
-explanatory message in the window and is never written to the config file.
-Saved durations take effect from the **next work period**. The end-break shortcut
-takes effect immediately; autostart and language are persisted by MyGo in each
-platform's user data location.
+explanatory message in the window and returns exit code 2 in the CLI; neither
+writes a bad config. Saved durations take effect from the **next work period**.
+The end-break shortcut takes effect immediately. Autostart and language write the
+same XDG files as the GUI and take effect on the next launch for a running
+instance (in the GUI, saving language through MyGo switches the UI immediately).
 
 "End break" can be `Ctrl+Q` (default), `Esc`, or "Button only". In button-only
 mode you must click "Skip Break", so a stray keypress cannot bypass the break.
@@ -203,8 +235,10 @@ Only two event kinds are recorded, appended to
   small amber mark on top is that day's skips. A table below lists date,
   completed count, minutes, skipped count and a total row. The window scrolls
   with the wheel, so everything is reachable without resizing the window.
-- The CLI prints three lines — completed count, focus minutes and skipped count —
-  for `today`, `week` (default) or `all`.
+- `stats [today|week|all]` prints three lines — completed count, focus minutes
+  and skipped count — for `week` (default), `today` or `all`.
+- `stats days` prints the same 14-day daily table as the GUI (tab-separated, with
+  a total row), using the exact same aggregation as the chart.
 
 The statistics window is read-only: no editing, deletion, goals or export.
 
@@ -226,8 +260,10 @@ go tool mygo generate .     # regenerate locales/catalog_gen.go
 | Path | Purpose |
 |------|---------|
 | `main.go` | Entry point, fullscreen overlay, tray, notifications and recording hooks |
+| `cli.go` | CLI routing and the `config` settings subcommand |
+| `platform_settings.go` | XDG file read/write for autostart and language (shared with GUI) |
 | `settings.go` | Settings window with signal-based form and validation |
-| `stats.go` | Statistics event store, date aggregation and CLI |
+| `stats.go` | Statistics event store, date aggregation and `stats` CLI |
 | `stats_ui.go` | Statistics window, scroll container and bar chart |
 | `state.go` | Work/break state machine (injectable clock for tests) |
 | `config.go` | XDG config loading/saving and range checks |
@@ -243,7 +279,7 @@ See [`docs/PACKAGING.md`](docs/PACKAGING.md) for packaging details.
 ## Development
 
 ```bash
-go test ./...               # unit tests (config, state machine, settings, statistics)
+go test ./...               # unit tests (config, state machine, settings, statistics, CLI)
 go vet ./...                # static checks
 go tool mygo vet .          # MyGo UI lifetime checks
 gofmt -l .                  # formatting check
@@ -253,8 +289,9 @@ Pushes to `main` and pull requests targeting `main` automatically run the same
 checks and report status before merge. When porting code from MyGo 0.x, use
 `go tool mygo migrate-ui .` to preview and `go tool mygo migrate-ui -write .` to
 apply mechanical rewrites, then handle signals and drawing APIs by hand. Commit
-messages follow Conventional Commits (`feat:` / `fix:` / `docs:`, etc.), kept small
-and without asking for confirmation each time. Agent instructions are in `AGENTS.md`.
+messages follow Conventional Commits, kept small and without asking for
+confirmation each time. Any new GUI capability must be mirrored in the CLI to
+keep them at parity. Agent instructions are in `AGENTS.md`.
 
 ## License
 

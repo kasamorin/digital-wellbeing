@@ -7,8 +7,8 @@
 
 一个轻量级的番茄工作法休息提醒工具，帮你专注工作、按时休息，并统计每天的专注时长。
 
-> **注意：** 本项目完全由 AI 开发。当前稳定版为 **v2.3.1**。旧 C/C++ 实现保留在 `v1.x` tag 与 Git 历史中。
-> v2.3.1 将 MyGo 升级至 v1.0.0-beta.16，结束休息快捷键改为可配置，统计窗口支持滚轮滚动，并修复切换语言后托盘菜单不刷新的问题。
+> **注意：** 本项目完全由 AI 开发。当前稳定版为 **v2.3.2**。旧 C/C++ 实现保留在 `v1.x` tag 与 Git 历史中。
+> v2.3.2 让 CLI 覆盖 GUI 的全部能力：可读写五项设置并输出 14 天逐日明细，命令行与图形界面功能对等或更强。
 
 ## 工作原理
 
@@ -40,16 +40,16 @@ KISS 有两层含义：开发层保持模块清晰、标准化、易维护；使
 
 | 架构 | 压缩包 |
 |------|--------|
-| x86_64 | `digital-wellbeing-2.3.1-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.3.1-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.3.2-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.3.2-linux-arm64.tar.gz` |
 
 **`install.sh` 是 Release 中单独提供的配套脚本，不在压缩包内部。** 请把对应架构的
 `.tar.gz` 和 `install.sh` 下载到同一目录，然后：
 
 ```bash
-sha256sum -c digital-wellbeing-2.3.1-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.3.2-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.3.1-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.3.2-linux-amd64.tar.gz
 ```
 
 如果 `install.sh` 和压缩包在同一目录，直接 `sh install.sh` 也会自动识别当前机器架构。
@@ -59,22 +59,22 @@ sh install.sh ./digital-wellbeing-2.3.1-linux-amd64.tar.gz
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.3.1_amd64.deb
+sudo apt install ./digital-wellbeing_2.3.2_amd64.deb
 ```
 
 ### Fedora / RHEL 系
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.3.1-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.3.2-1.x86_64.rpm
 ```
 
 ### Arch Linux（推荐：直接安装 Release 包）
 
-Release 提供 x86_64 的 `digital-wellbeing-2.3.1-1-x86_64.pkg.tar.zst`，可直接安装：
+Release 提供 x86_64 的 `digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst`，可直接安装：
 
 ```bash
-sha256sum -c digital-wellbeing-2.3.1-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./digital-wellbeing-2.3.1-1-x86_64.pkg.tar.zst
+sha256sum -c digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst
 ```
 
 包在 CI 中用 `archlinux:base-devel` 容器对打包配置执行 `makepkg` 得到，
@@ -95,7 +95,7 @@ Arch Linux 官方上游只发布 x86_64 包。
 
 ### Gentoo
 
-仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.1.ebuild`。
+仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.2.ebuild`。
 把它放进本地 overlay，再让 Portage 从 Release 自动获取 vendor tarball：
 
 ```bash
@@ -130,7 +130,15 @@ digital-wellbeing --daemon     # 兼容旧参数，已废弃（始终前台运�
 digital-wellbeing stats        # 最近 7 天统计（只读）
 digital-wellbeing stats today  # 今日统计
 digital-wellbeing stats all    # 全部历史统计
+digital-wellbeing stats days   # 最近 14 天逐日明细表
+digital-wellbeing config              # 查看全部设置
+digital-wellbeing config show         # 同上
+digital-wellbeing config set <键> <值> # 修改单项设置
 ```
+
+CLI 与 GUI 功能对等或更强：GUI 设置窗口能改的每一项，命令行都能查看和修改，
+统计明细也能在脚本里直接读取。所有子命令在 MyGo 启动前执行，无需图形环境，
+输出不混入托盘日志。退出码：0 成功，1 读/写失败，2 参数错误；错误走 stderr。
 
 托盘图标菜单：
 
@@ -138,11 +146,32 @@ digital-wellbeing stats all    # 全部历史统计
 - **统计...**：打开统计窗口（14 天柱状图 + 每日明细，支持滚轮滚动）
 - **退出**：结束循环并退出
 
-### 设置窗口
+### 设置
 
-时长输入只接受 1–1440 的整数；填错会在窗口内提示具体规则，不会写入坏配置。
-保存后时长从**下一个工作期**开始生效；结束休息快捷键、开机自启和语言保存后立即生效，
-其中开机自启和语言由 MyGo 持久化到各平台的用户数据位置。
+可通过托盘的设置窗口，也可用命令行：
+
+```bash
+digital-wellbeing config set workMinutes 30
+digital-wellbeing config set breakMinutes 5
+digital-wellbeing config set endBreakKey ctrl+q     # ctrl+q | esc | button
+digital-wellbeing config set openAtLogin true       # true | false
+digital-wellbeing config set language zh-Hans       # system | en | zh-Hans
+```
+
+`config` / `config show` 以稳定的 `key=value` 形式打印五项当前值，方便脚本解析：
+
+```
+workMinutes=25
+breakMinutes=5
+endBreakKey=ctrl+q
+openAtLogin=false
+language=system
+```
+
+时长输入只接受 1–1440 的整数；填错会在窗口内提示具体规则、在 CLI 返回退出码 2，
+都不会写入坏配置。保存后时长从**下一个工作期**开始生效；结束休息快捷键立即生效；
+开机自启和语言写入与 GUI 相同的 XDG 文件，对正在运行的实例在下次启动时生效
+（其中语言在 GUI 里通过 MyGo 保存时会即时切换界面）。
 
 "结束休息"可选 `Ctrl+Q`（默认）、`Esc` 或"仅按钮"。"仅按钮"下必须点击"跳过休息"按钮，
 避免全屏休息被误触的按键绕过。
@@ -179,9 +208,10 @@ digital-wellbeing stats all    # 全部历史统计
 - 跳过次数单独统计，不计入番茄数和专注分钟。
 - 文件按行追加；坏行会跳过，文件损坏不影响提醒本身。
 - GUI 固定显示最近 14 天：蓝色柱高是当天专注分钟，柱顶琥珀色短条是当天跳过次数；下方表格给出日期、完成数、分钟数、跳过数与合计。窗口内容支持滚轮滚动，不必拉大窗口即可看全。
-- CLI 输出三行：完成数、专注分钟、跳过数；可用 `today` / `week` / `all` 选择范围，默认 `week`。
+- `stats [today|week|all]` 输出三行：完成数、专注分钟、跳过数，默认 `week`。
+- `stats days` 输出与 GUI 明细表一致的 14 天逐日数据（制表符分隔，含合计行），与柱状图口径完全相同。
 
-统计窗口只读，不提供编辑、删除、目标设定或导出。
+统计只读，不提供编辑、删除、目标设定或导出。
 
 ## 国际化 (i18n)
 
@@ -198,8 +228,10 @@ go tool mygo generate .     # 重新生成 locales/catalog_gen.go
 | 路径 | 用途 |
 |------|------|
 | `main.go` | 应用入口、全屏覆盖窗口、托盘、通知与记录点 |
+| `cli.go` | CLI 路由与 `config` 设置子命令 |
+| `platform_settings.go` | 开机自启与语言的 XDG 文件读写（GUI/CLI 同源） |
 | `settings.go` | 设置窗口、信号化表单与校验 |
-| `stats.go` | 统计事件存储、日期聚合与 CLI |
+| `stats.go` | 统计事件存储、日期聚合与 `stats` CLI |
 | `stats_ui.go` | 统计窗口、滚动容器与柱状图 |
 | `state.go` | 工作/休息状态机（可注入时钟，便于单测） |
 | `config.go` | XDG 配置文件读写与范围校验 |
@@ -215,7 +247,7 @@ go tool mygo generate .     # 重新生成 locales/catalog_gen.go
 ## 开发
 
 ```bash
-go test ./...               # 单元测试（配置、状态机、设置校验、统计聚合）
+go test ./...               # 单元测试（配置、状态机、设置校验、统计聚合、CLI）
 go vet ./...                # 静态检查
 go tool mygo vet .          # MyGo UI 生命周期检查
 gofmt -l .                  # 格式检查
@@ -223,7 +255,8 @@ gofmt -l .                  # 格式检查
 
 推送到 `main` 或针对 `main` 的 PR 会自动运行同一组检查，并在合并前给出状态。
 从 MyGo 0.x 迁移代码时可用 `go tool mygo migrate-ui .` 预览、`go tool mygo migrate-ui -write .` 应用机械改写，
-再人工处理信号化和绘制 API。提交信息沿用 `feat:` / `fix:` / `docs:` 约定，小粒度提交且不必逐次征询确认。AI agent 说明见 `AGENTS.md`。
+再人工处理信号化和绘制 API。提交信息遵循 Conventional Commits，小粒度提交且不必逐次征询确认。
+新增 GUI 能力时必须同步补齐 CLI，保持两者对等。AI agent 说明见 `AGENTS.md`。
 
 ## 许可证
 
