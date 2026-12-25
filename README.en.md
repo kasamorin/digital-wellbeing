@@ -125,13 +125,14 @@ etc.); use the generic tarball or build from source.
 
 ```bash
 # Just the executable
-go build -o digital-wellbeing .
+go build -o digital-wellbeing ./cmd/digital-wellbeing
 
 # Full set: tarball + install.sh + deb + rpm + PKGBUILD under build/linux-<arch>/
 go tool mygo build -platform linux/amd64
 ```
 
-MyGo cross-compiles without cgo, so an aarch64 package can be built on x86_64.
+MyGo locates the entry package and icon through `main` / `icon` in `mygo.json`, and
+cross-compiles without cgo, so an aarch64 package can be built on x86_64.
 
 ## Usage
 
@@ -257,22 +258,29 @@ go tool mygo generate .     # regenerate locales/catalog_gen.go
 
 ## Project layout
 
-| Path | Purpose |
-|------|---------|
-| `main.go` | Entry point, fullscreen overlay, tray, notifications and recording hooks |
-| `cli.go` | CLI routing and the `config` settings subcommand |
-| `platform_settings.go` | XDG file read/write for autostart and language (shared with GUI) |
-| `settings.go` | Settings window with signal-based form and validation |
-| `stats.go` | Statistics event store, date aggregation and `stats` CLI |
-| `stats_ui.go` | Statistics window, scroll container and bar chart |
-| `state.go` | Work/break state machine (injectable clock for tests) |
-| `config.go` | XDG config loading/saving and range checks |
-| `locales/` | Message catalogs and generated typed accessors |
-| `resources/` | Tray icon and packaging icon |
-| `mygo.json` | MyGo metadata and package formats |
-| `gentoo/` | Gentoo ebuild |
-| `.github/workflows/ci.yml` | Format, tests, static checks and build on pushes/PRs to main |
-| `.github/workflows/release.yml` | Builds dual-arch assets and the Arch package after verifying tag source and version |
+```text
+.
+├── cmd/digital-wellbeing/            # Go entry package (sources and embedded icon)
+│   ├── main.go                       # entry point, fullscreen overlay, tray, notifications, hooks
+│   ├── cli.go / cli_test.go          # CLI routing and config settings subcommand
+│   ├── platform_settings.go          # XDG read/write for autostart and language (shared with GUI)
+│   ├── settings.go / settings_test.go # settings window, signal-based form and validation
+│   ├── state.go / state_test.go      # work/break state machine (injectable clock for tests)
+│   ├── stats.go / stats_test.go      # statistics event store, aggregation and stats CLI
+│   ├── stats_ui.go                   # statistics window, scroll container and bar chart
+│   ├── config.go / config_test.go    # XDG config loading/saving and range checks
+│   └── resources/icon.png            # single icon for both tray and packaging (go:embed)
+├── locales/                          # message catalogs and generated typed accessors
+├── gentoo/                           # Gentoo ebuild
+├── docs/PACKAGING.md                 # packaging and release notes
+├── .github/workflows/                # CI and Release pipelines
+├── mygo.json                         # MyGo metadata (main / icon / formats / version)
+├── digital-wellbeing.desktop         # desktop entry
+├── go.mod / go.sum                   # Go module and tool dependencies
+├── AGENTS.md                         # AI agent rules (CLAUDE.md points here)
+├── README.md / README.en.md          # Chinese default and English translation
+└── COPYING                           # GPLv3 license
+```
 
 See [`docs/PACKAGING.md`](docs/PACKAGING.md) for packaging details.
 

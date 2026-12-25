@@ -5,6 +5,10 @@
 `.github/workflows/release.yml`，推送 `v*` tag 时触发。版本以 `mygo.json`、ebuild
 文件名和 tag 三者一致为准，且 tag 指向的提交必须来自 `main`。
 
+`mygo.json` 的 `main` 指向 `./cmd/digital-wellbeing`，`icon` 指向
+`cmd/digital-wellbeing/resources/icon.png`；该图标同时被 `go:embed` 用作托盘图标，
+仓库内只保留这一份。Gentoo ebuild 直接编译 `./cmd/digital-wellbeing`。
+
 ## 一次 Release 会产出什么
 
 `mygo build` 对每个平台生成：
@@ -30,7 +34,7 @@ aarch64 对应 `digital-wellbeing-2.3.2-linux-arm64.tar.gz` 和 `PKGBUILD-aarch6
 
 - `ci`：`push` 到 `main` 以及针对 `main` 的 PR 都会触发。依次运行 gofmt、
   `go test ./...`、`go vet ./...`、`go tool mygo vet .`、`go tool mygo i18n check .`
-  和 `go build`。它只做检查，不产出 Release 资产。
+  和 `go build ./cmd/digital-wellbeing`。它只做检查，不产出 Release 资产。
 - `check-version`：比对 tag、`mygo.json` 的 `version` 和 ebuild 文件名，三者必须一致；
   同时用 `git merge-base --is-ancestor` 确认 tag 指向的提交是 `main` 的祖先，
   防止从其他分支发版。build / vendor / archpkg 都依赖它，校验失败时不会浪费构建。
@@ -103,9 +107,9 @@ MyGo 的产物按架构区分。
 ebuild 位于 `gentoo/app-misc/digital-wellbeing/`，使用 `go-module.eclass`：
 
 - `SRC_URI` 同时包含源码 tag 和 `${P}-vendor.tar.xz`
-- `src_compile` 用 `ego build`，不联网拉 Go 模块
+- `src_compile` 用 `ego build ./cmd/digital-wellbeing`，不联网拉 Go 模块
 - `RDEPEND` 为 `x11-libs/gtk+:4`
-- 安装二进制、`.desktop` 和 32×32 图标
+- 安装二进制、`.desktop` 和来自 `cmd/digital-wellbeing/resources/icon.png` 的 32×32 图标
 
 关键字为 `~amd64 ~arm64`，普通 stable 系统需要 `package.accept_keywords` 或
 自行去掉 `~`。本机若是 Bedrock Linux，可在 Gentoo stratum 内用

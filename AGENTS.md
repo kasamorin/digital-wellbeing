@@ -68,28 +68,33 @@ reminder: describe it by what it does, not by the UI toolkit it happens to use.
 ## Build & dev commands
 
 ```bash
-go test ./...                       # unit tests (config, state, settings, stats, CLI)
-go vet ./...                        # Go static checks
-go tool mygo vet .                  # MyGo UI lifetime checks
-gofmt -l .                          # formatting check
-go build -o digital-wellbeing .     # executable only
-go tool mygo generate .             # regenerate locales/catalog_gen.go after catalog edits
-go tool mygo i18n check .           # validate message catalogs
-go tool mygo migrate-ui .           # preview 0.x -> 1.0 mechanical rewrites
-go tool mygo migrate-ui -write .    # apply them, then review the diff
+go test ./...                              # unit tests (config, state, settings, stats, CLI)
+go vet ./...                               # Go static checks
+go tool mygo vet .                         # MyGo UI lifetime checks
+gofmt -l .                                 # formatting check
+go build -o digital-wellbeing ./cmd/digital-wellbeing  # executable only
+go tool mygo generate .                    # regenerate locales/catalog_gen.go after catalog edits
+go tool mygo i18n check .                  # validate message catalogs
+go tool mygo migrate-ui .                  # preview 0.x -> 1.0 mechanical rewrites
+go tool mygo migrate-ui -write .           # apply them, then review the diff
 go tool mygo build -platform linux/amd64   # tarball + deb + rpm + PKGBUILD
 ```
 
+`mygo.json` points `main` at `./cmd/digital-wellbeing` and `icon` at
+`cmd/digital-wellbeing/resources/icon.png` (the single icon used for both
+`go:embed` and packaging). Keep both fields in sync if the layout changes.
 `mygo build` writes to `build/linux-<arch>/`. In restricted sandboxes set
-`GOPROXY=https://goproxy.cn,direct`, `CGO_ENABLED=0` and a writable `GOCACHE`.
-A full local `mygo build` may still be blocked by the sandbox; CI is the
-authoritative packaging path. `digital-wellbeing stats [today|week|all|days]`
-and `digital-wellbeing config [show|set ...]` can be run directly against the
-built binary to check the CLI without starting the GUI.
+`GOPROXY=https://goproxy.cn,direct`, `CGO_ENABLED=0` and a writable `GOCACHE`
+(and `GOTMPDIR` plus `GOFLAGS=-mod=vendor` when the security center blocks
+module-cache reads). A full local `mygo build` may still be blocked by the
+sandbox; CI is the authoritative packaging path.
+`digital-wellbeing stats [today|week|all|days]` and
+`digital-wellbeing config [show|set ...]` can be run directly against the built
+binary to check the CLI without starting the GUI.
 
 ## Architecture
 
-Single Go binary, KISS design:
+Single Go binary in the standard `cmd/<app>` layout, KISS design:
 
 - **Work phase**: no window. A D-Bus notification fires with 5 minutes left,
   then the fullscreen overlay appears.
@@ -104,6 +109,8 @@ Single Go binary, KISS design:
   app does not require systemd.
 - **Statistics**: `done` is recorded when a work period finishes, `skipped` when
   the break is skipped. Data feeds a read-only GUI chart and CLI summary.
+
+All Go source files below live in `cmd/digital-wellbeing/` as `package main`.
 
 ### MyGo v1 UI model
 
@@ -135,9 +142,10 @@ timer or read mutable fields directly in a view.
 
 ### `main.go`
 
-Holds the windows, tray, countdown signal and ticker. `view` binds the countdown
-text to `a.countdown` and the hint to `a.hint`; the timer goroutine never touches
-UI state directly: `mygo.RunOnMain` wraps `showBreak`, `hideBreak` and
+Holds the windows, tray, countdown signal and ticker, and embeds
+`resources/icon.png` for the tray icon. `view` binds the countdown text to
+`a.countdown` and the hint to `a.hint`; the timer goroutine never touches UI
+state directly: `mygo.RunOnMain` wraps `showBreak`, `hideBreak` and
 `updateCountdown`. The break shortcuts are registered once and gate on
 `a.currentConfig().EndBreakKey`; `refreshHint` updates the hint signal after a
 settings save so text and behaviour stay in sync.
@@ -227,17 +235,19 @@ Chinese from the `zh` prefix of `LC_ALL` / `LANG` before MyGo starts.
 
 - `mygo.json` and the ebuild filename carry the release version (currently
   `2.3.2`); they must agree with the `v*` tag.
-- `mygo.json`: app metadata, i18n directory and Linux formats (`deb`, `rpm`,
-  `pkgbuild`; the generic tarball is always written by MyGo). Windows are hosted
-  with `webview: false`.
+- `mygo.json`: `main` and `icon` paths, app metadata, i18n directory and Linux
+  formats (`deb`, `rpm`, `pkgbuild`; the generic tarball is always written by
+  MyGo). Windows are hosted with `webview: false`.
 - `.github/workflows/ci.yml`: gofmt, tests, vet, MyGo checks and build on pushes
   to `main` and PRs targeting `main`.
 - `.github/workflows/release.yml`: version and tag-source check, dual-arch build
   with GTK 4 installed, `archpkg` job producing a pacman-installable `.pkg.tar.zst`,
   vendor tarball job and release publishing. All assets get `.sha256` files.
 - `gentoo/app-misc/digital-wellbeing/*.ebuild`: `go-module.eclass`, offline
-  vendor tarball, GTK4 runtime dependency (`x11-libs/gtk+:4`).
-- `digital-wellbeing.desktop` and `resources/icon.png`: desktop entry and icon.
+  vendor tarball, GTK4 runtime dependency (`x11-libs/gtk+:4`); compiles
+  `./cmd/digital-wellbeing` and installs `cmd/digital-wellbeing/resources/icon.png`.
+- `digital-wellbeing.desktop` and `cmd/digital-wellbeing/resources/icon.png`:
+  desktop entry and the single shared icon.
 - No Nix and no AUR. Other distributions build from the generic tarball/source.
 
 See `docs/PACKAGING.md` for release details.
@@ -250,7 +260,8 @@ See `docs/PACKAGING.md` for release details.
   and platform quirks in Chinese where the rest of the file is Chinese, in
   English otherwise.
 - Keep the state machine free of UI and IO dependencies; UI code belongs in
-  `main.go`, `settings.go` and `stats_ui.go`, CLI code in `cli.go` and `stats.go`.
+  `cmd/digital-wellbeing/{main.go,settings.go,stats_ui.go}`, CLI code in
+  `cmd/digital-wellbeing/{cli.go,stats.go}`.
 - CLI subcommands are `stats` and `config`; `-d/--daemon` and `-f/--fg` are
   accepted but ignored for compatibility. Keep CLI parity when adding features.
 - Validate user input at the boundary and show a specific error; never write an

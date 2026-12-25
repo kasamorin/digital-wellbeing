@@ -113,13 +113,14 @@ ebuild 目前标记为 `~amd64 ~arm64`，需要接受 testing 关键字。
 
 ```bash
 # 只编译可执行文件
-go build -o digital-wellbeing .
+go build -o digital-wellbeing ./cmd/digital-wellbeing
 
 # 用 MyGo 产出 tarball + install.sh + deb + rpm + PKGBUILD（输出在 build/linux-<arch>/）
 go tool mygo build -platform linux/amd64
 ```
 
-MyGo 交叉编译不需要 cgo，因此在 x86_64 上也能生成 aarch64 包。
+MyGo 通过 `mygo.json` 的 `main` / `icon` 字段定位入口包和图标，交叉编译不需要 cgo，
+因此在 x86_64 上也能生成 aarch64 包。
 
 ## 使用方法
 
@@ -225,22 +226,29 @@ go tool mygo generate .     # 重新生成 locales/catalog_gen.go
 
 ## 项目结构
 
-| 路径 | 用途 |
-|------|------|
-| `main.go` | 应用入口、全屏覆盖窗口、托盘、通知与记录点 |
-| `cli.go` | CLI 路由与 `config` 设置子命令 |
-| `platform_settings.go` | 开机自启与语言的 XDG 文件读写（GUI/CLI 同源） |
-| `settings.go` | 设置窗口、信号化表单与校验 |
-| `stats.go` | 统计事件存储、日期聚合与 `stats` CLI |
-| `stats_ui.go` | 统计窗口、滚动容器与柱状图 |
-| `state.go` | 工作/休息状态机（可注入时钟，便于单测） |
-| `config.go` | XDG 配置文件读写与范围校验 |
-| `locales/` | MyGo 消息目录及生成的类型化访问器 |
-| `resources/` | 托盘图标与打包用应用图标 |
-| `mygo.json` | MyGo 应用元数据与打包格式 |
-| `gentoo/` | Gentoo ebuild |
-| `.github/workflows/ci.yml` | push/PR 到 main 的格式、测试、静态检查与构建 |
-| `.github/workflows/release.yml` | 校验 tag 来源与版本后构建双架构产物、Arch 安装包并发布 |
+```text
+.
+├── cmd/digital-wellbeing/             # Go 入口包（源码与内嵌图标）
+│   ├── main.go                        # 入口、全屏覆盖窗口、托盘、通知与记录点
+│   ├── cli.go / cli_test.go           # CLI 路由与 config 设置子命令
+│   ├── platform_settings.go           # 开机自启与语言的 XDG 文件读写（GUI/CLI 同源）
+│   ├── settings.go / settings_test.go # 设置窗口、信号化表单与校验
+│   ├── state.go / state_test.go       # 工作/休息状态机（可注入时钟，便于单测）
+│   ├── stats.go / stats_test.go       # 统计事件存储、日期聚合与 stats CLI
+│   ├── stats_ui.go                    # 统计窗口、滚动容器与柱状图
+│   ├── config.go / config_test.go     # XDG 配置文件读写与范围校验
+│   └── resources/icon.png             # 托盘与打包共用的唯一图标（go:embed）
+├── locales/                     # MyGo 消息目录及生成的类型化访问器
+├── gentoo/                      # Gentoo ebuild
+├── docs/PACKAGING.md            # 打包与发布说明
+├── .github/workflows/           # CI 与 Release 流水线
+├── mygo.json                    # MyGo 元数据（main / icon / 打包格式 / 版本）
+├── digital-wellbeing.desktop    # 桌面入口
+├── go.mod / go.sum              # Go 模块与工具依赖
+├── AGENTS.md                    # AI agent 规则（CLAUDE.md 指向它）
+├── README.md / README.en.md     # 中文默认说明与英文翻译
+└── COPYING                      # GPLv3 许可证
+```
 
 更多打包细节见 [`docs/PACKAGING.md`](docs/PACKAGING.md)。
 
