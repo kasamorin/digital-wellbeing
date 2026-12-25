@@ -50,4 +50,4 @@ jobs:
           go tool mygo i18n check .
 
       - name: Build executable
-        run: go build -o /tmp/digital-wellbeing .
+        run: go build -o /tmp/digital-wellbeing ./cmd/digital-wellbeing

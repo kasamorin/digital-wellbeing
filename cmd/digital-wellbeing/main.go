@@ -20,7 +20,7 @@ import (
 	"github.com/kasamorin/digital-wellbeing/locales"
 )
 
-//go:embed resources/tray.png
+//go:embed resources/icon.png
 var trayIcon []byte
 
 // app 保存所有可变状态。MyGo 1.0 的 view 只在开窗时运行一次，倒计时因此

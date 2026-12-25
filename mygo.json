@@ -4,6 +4,8 @@
   "version": "2.3.2",
   "copyright": "© 2026 kasamorin",
   "license": "GPL-3.0-only",
+  "main": "./cmd/digital-wellbeing",
+  "icon": "cmd/digital-wellbeing/resources/icon.png",
   "out": "build",
 
   "i18n": {

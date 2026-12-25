@@ -25,7 +25,7 @@ DEPEND="${RDEPEND}"
 BDEPEND=">=dev-lang/go-1.27.3"
 
 src_compile() {
-	ego build -trimpath -ldflags="-s -w"
+	ego build -trimpath -ldflags="-s -w" ./cmd/digital-wellbeing
 }
 
 src_install() {
@@ -35,7 +35,7 @@ src_install() {
 	insinto /usr/share/applications
 	doins digital-wellbeing.desktop
 	insinto /usr/share/icons/hicolor/32x32/apps
-	newins resources/icon.png digital-wellbeing.png
+	newins cmd/digital-wellbeing/resources/icon.png digital-wellbeing.png
 
 	einstalldocs
 }
