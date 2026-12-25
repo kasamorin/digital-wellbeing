@@ -53,54 +53,60 @@ func (s *statsState) view() {
 		}
 	}
 
-	ui.Column().Style(style.Gap(12), style.Padding(20)).Children(func() {
-		ui.Text(locales.StatsTitle()).Style(style.FontSize(22), style.FontWeight(style.Bold))
+	// 外层撑满窗口，内层 ScrollView 承载全部内容：14 行明细加上图表在
+	// 默认窗口高度下放不全，用滚轮滚动即可看全，不必手动拉大窗口。
+	ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.ScrollView().Style(style.Grow(1), style.Gap(12), style.Padding(20)).Children(func() {
+			ui.Text(locales.StatsTitle()).Style(style.FontSize(22), style.FontWeight(style.Bold))
 
-		ui.Row().Style(style.Gap(12)).Children(func() {
-			s.card(locales.StatsToday(), today(func(d DayStats) int { return d.Completed }))
-			s.card(locales.StatsFocus(), today(func(d DayStats) int { return d.Minutes }))
-			s.card(locales.StatsSkipped(), today(func(d DayStats) int { return d.Skipped }))
+			ui.Row().Style(style.Gap(12)).Children(func() {
+				s.card(locales.StatsToday(), today(func(d DayStats) int { return d.Completed }))
+				s.card(locales.StatsFocus(), today(func(d DayStats) int { return d.Minutes }))
+				s.card(locales.StatsSkipped(), today(func(d DayStats) int { return d.Skipped }))
+			})
+
+			ui.Text(locales.StatsChartTitle()).Style(style.FontWeight(style.Bold))
+			var chart ui.Element
+			ui.Box().Ref(&chart).Style(style.Height(220)).Draw(s.drawChart)
+			// Draw 不跟踪信号；数据变化时显式请求这一块重绘。
+			ui.Effect(func() {
+				s.days.Get()
+				chart.Repaint()
+			})
+
+			ui.Text(locales.StatsDetailTitle()).Style(style.FontWeight(style.Bold))
+			columns := []ui.TableColumn{
+				{Title: locales.StatsDate()},
+				{Title: locales.StatsCompleted(), Align: style.End},
+				{Title: locales.StatsMinutes(), Align: style.End},
+				{Title: locales.StatsSkipped(), Align: style.End},
+			}
+			// 表格在滚动视图内按自然高度展开全部 14 行，不单独占用 Grow，
+			// 避免内外两层滚动互相争夺。
+			ui.Table(s.days,
+				func(day DayStats) string { return day.Date.Format("2006-01-02") },
+				columns,
+				func(day DayStats, col int) {
+					switch col {
+					case 0:
+						ui.Text(day.Date.Format("2006-01-02"))
+					case 1:
+						ui.Text(strconv.Itoa(day.Completed))
+					case 2:
+						ui.Text(strconv.Itoa(day.Minutes))
+					case 3:
+						ui.Text(strconv.Itoa(day.Skipped))
+					}
+				},
+			)
+
+			ui.Text(func() string {
+				completed, minutes, skipped := totals(s.days.Get())
+				return fmt.Sprintf("%s %d · %s %d · %s %d",
+					locales.StatsTotal(), completed, locales.StatsMinutes(), minutes,
+					locales.StatsSkipped(), skipped)
+			}).Style(style.TextColor(style.Palette.TextMuted))
 		})
-
-		ui.Text(locales.StatsChartTitle()).Style(style.FontWeight(style.Bold))
-		var chart ui.Element
-		ui.Box().Ref(&chart).Style(style.Height(220)).Draw(s.drawChart)
-		// Draw 不跟踪信号；数据变化时显式请求这一块重绘。
-		ui.Effect(func() {
-			s.days.Get()
-			chart.Repaint()
-		})
-
-		ui.Text(locales.StatsDetailTitle()).Style(style.FontWeight(style.Bold))
-		columns := []ui.TableColumn{
-			{Title: locales.StatsDate()},
-			{Title: locales.StatsCompleted(), Align: style.End},
-			{Title: locales.StatsMinutes(), Align: style.End},
-			{Title: locales.StatsSkipped(), Align: style.End},
-		}
-		ui.Table(s.days,
-			func(day DayStats) string { return day.Date.Format("2006-01-02") },
-			columns,
-			func(day DayStats, col int) {
-				switch col {
-				case 0:
-					ui.Text(day.Date.Format("2006-01-02"))
-				case 1:
-					ui.Text(strconv.Itoa(day.Completed))
-				case 2:
-					ui.Text(strconv.Itoa(day.Minutes))
-				case 3:
-					ui.Text(strconv.Itoa(day.Skipped))
-				}
-			},
-		).Style(style.Grow(1))
-
-		ui.Text(func() string {
-			completed, minutes, skipped := totals(s.days.Get())
-			return fmt.Sprintf("%s %d · %s %d · %s %d",
-				locales.StatsTotal(), completed, locales.StatsMinutes(), minutes,
-				locales.StatsSkipped(), skipped)
-		}).Style(style.TextColor(style.Palette.TextMuted))
 	})
 }
 
