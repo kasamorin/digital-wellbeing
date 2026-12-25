@@ -209,12 +209,16 @@ func (a *app) runTimer(ctx context.Context) {
 }
 
 // setupTray 构建托盘图标和菜单。托盘是程序的主要退出入口。
+// 托盘贯穿整个进程，语言在设置里可随时切换，因此菜单打开时按当前语言刷新标签。
 func (a *app) setupTray() {
+	settingsItem := &mygo.MenuItem{Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }}
+	statsItem := &mygo.MenuItem{Click: func(*mygo.MenuItem, *mygo.Window) { a.openStats() }}
+	quitItem := &mygo.MenuItem{Role: mygo.RoleQuit}
 	menu := mygo.NewMenu([]*mygo.MenuItem{
-		{Label: locales.Settings(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openSettings() }},
-		{Label: locales.Stats(), Click: func(*mygo.MenuItem, *mygo.Window) { a.openStats() }},
+		settingsItem,
+		statsItem,
 		mygo.Separator(),
-		{Label: locales.Quit(), Role: mygo.RoleQuit},
+		quitItem,
 	})
 	tray, err := mygo.NewTray(mygo.TrayOptions{
 		Icon:    trayIcon,
@@ -225,6 +229,11 @@ func (a *app) setupTray() {
 		log.Printf("托盘图标创建失败: %v", err)
 		return
 	}
+	tray.OnMenuWillOpen(func() {
+		settingsItem.SetLabel(locales.Settings())
+		statsItem.SetLabel(locales.Stats())
+		quitItem.SetLabel(locales.Quit())
+	})
 	a.tray = tray
 }
 
