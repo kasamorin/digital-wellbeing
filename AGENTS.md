@@ -24,6 +24,9 @@ reminder: describe it by what it does, not by the UI toolkit it happens to use.
 - Commit without asking for confirmation. Keep commits small and focused on a
   single concern, and use Conventional Commits (`feat:`, `fix:`, `docs:`,
   `chore:`, `ci:`, `refactor:`, `test:`), with an optional scope where helpful.
+- CLI parity: the CLI must provide functionality equal to or greater than the
+  GUI. No capability may be GUI-only; anything the GUI can do must also be
+  reachable from the CLI.
 - `README.md` is the default and must stay in Chinese; `README.en.md` is the
   English translation. Keep existing README badges/screenshots untouched.
 - Do not add `CONTRIBUTING.md`. Do not add a separate `LICENSE` file: the
