@@ -9,9 +9,10 @@ A lightweight pomodoro-style break reminder that helps you focus and take regula
 breaks, with per-day focus statistics.
 
 > **Note:** This project is entirely developed by AI. The current stable release is
-> **v2.3.0**. The old C/C++ implementation is preserved in the `v1.x` tags and Git history.
-> v2.3.0 adds automated checks for pushes and pull requests, and enforces that release
-> tags point to commits on `main`.
+> **v2.3.1**. The old C/C++ implementation is preserved in the `v1.x` tags and Git history.
+> v2.3.1 upgrades MyGo to v1.0.0-beta.16, makes the end-break shortcut configurable,
+> adds wheel scrolling to the statistics window, and fixes tray menu labels not
+> refreshing after a language change.
 
 ## How it works
 
@@ -19,7 +20,8 @@ breaks, with per-day focus statistics.
 - **Pre-notification** via D-Bus desktop notifications with 5 minutes left
 - **Fullscreen break overlay** when work time ends
   - Large countdown (MM:SS) computed from a deadline, so it never drifts
-  - "Skip Break" button and Esc shortcut; skipping only hides the overlay
+  - "Skip Break" button and a configurable end-break shortcut (`Ctrl+Q` by
+    default; `Esc` or button-only also available); skipping only hides the overlay
   - Always on top and excluded from the taskbar (topmost works on X11; Wayland decides)
 - Repeats until you quit from the tray or send SIGTERM/SIGINT
 - Single instance: a second launch exits immediately
@@ -45,16 +47,16 @@ fails. A feature is welcome only when it helps both sides.
 
 | Arch | Tarball |
 |------|---------|
-| x86_64 | `digital-wellbeing-2.3.0-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.3.0-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.3.1-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.3.1-linux-arm64.tar.gz` |
 
 **`install.sh` is a separate companion asset in the Release, not a file inside the
 tarball.** Download the matching `.tar.gz` and `install.sh` into the same directory:
 
 ```bash
-sha256sum -c digital-wellbeing-2.3.0-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.3.1-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.3.0-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.3.1-linux-amd64.tar.gz
 ```
 
 If `install.sh` and the tarball are in the same directory, plain `sh install.sh`
@@ -66,22 +68,22 @@ Use `sh install.sh --uninstall` to remove it.
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.3.0_amd64.deb
+sudo apt install ./digital-wellbeing_2.3.1_amd64.deb
 ```
 
 ### Fedora / RHEL-like
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.3.0-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.3.1-1.x86_64.rpm
 ```
 
 ### Arch Linux (recommended: install the Release package)
 
-Releases provide `digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst` for direct installation:
+Releases provide `digital-wellbeing-2.3.1-1-x86_64.pkg.tar.zst` for direct installation:
 
 ```bash
-sha256sum -c digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./digital-wellbeing-2.3.0-1-x86_64.pkg.tar.zst
+sha256sum -c digital-wellbeing-2.3.1-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.3.1-1-x86_64.pkg.tar.zst
 ```
 
 CI builds it by running `makepkg` on the packaging config inside an
@@ -104,7 +106,7 @@ tarball on aarch64: Arch Linux upstream only ships x86_64 packages.
 
 ### Gentoo
 
-An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.0.ebuild`.
+An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.1.ebuild`.
 Copy it into a local overlay; Portage fetches the vendor tarball from the release:
 
 ```bash
@@ -144,16 +146,20 @@ digital-wellbeing stats all    # statistics for the whole history
 
 Tray menu:
 
-- **Settings...**: open the settings window (durations, autostart, language)
-- **Statistics...**: open the statistics window (14-day bar chart + daily detail)
+- **Settings...**: open the settings window (durations, end-break shortcut, autostart, language)
+- **Statistics...**: open the statistics window (14-day bar chart + scrollable daily detail)
 - **Quit**: stop the loop and exit
 
 ### Settings window
 
 Duration fields accept whole numbers from 1 to 1440. Invalid input shows an
 explanatory message in the window and is never written to the config file.
-Saved durations take effect from the **next work period**. Autostart and language
-are persisted by MyGo in each platform's user data location.
+Saved durations take effect from the **next work period**. The end-break shortcut
+takes effect immediately; autostart and language are persisted by MyGo in each
+platform's user data location.
+
+"End break" can be `Ctrl+Q` (default), `Esc`, or "Button only". In button-only
+mode you must click "Skip Break", so a stray keypress cannot bypass the break.
 
 The config file can still be edited directly:
 `~/.config/digital-wellbeing/config.json` (honours `XDG_CONFIG_HOME`, created on
@@ -162,18 +168,21 @@ first run):
 ```json
 {
   "workMinutes": 25,
-  "breakMinutes": 5
+  "breakMinutes": 5,
+  "endBreakKey": "ctrl+q"
 }
 ```
 
-| Key | Default | Valid range |
-|-----|---------|-------------|
+| Key | Default | Valid values |
+|-----|---------|--------------|
 | `workMinutes` | 25 | 1–1440 |
 | `breakMinutes` | 5 | 1–1440 |
+| `endBreakKey` | `ctrl+q` | `ctrl+q` / `esc` / `button` |
 
 A missing, malformed or out-of-range config falls back to defaults instead of
-blocking startup. If you prefer systemd, write a user unit with `ExecStart=`
-pointing at the installed binary.
+blocking startup; older configs without `endBreakKey` receive the default. If you
+prefer systemd, write a user unit with `ExecStart=` pointing at the installed
+binary.
 
 ### Statistics
 
@@ -183,7 +192,7 @@ Only two event kinds are recorded, appended to
 | Event | When | Fields |
 |-------|------|--------|
 | `done` | A full work period finishes and the break starts | timestamp + work minutes |
-| `skipped` | "Skip Break" or Esc is used | timestamp |
+| `skipped` | "Skip Break" or the configured end-break shortcut is used | timestamp |
 
 - A work period counts as done as soon as it finishes, even if the break is
   skipped afterwards. Skipping is legitimate and never reduces focus time.
@@ -192,7 +201,8 @@ Only two event kinds are recorded, appended to
   file cannot break reminders.
 - The GUI always shows the last 14 days: the blue bar is focused minutes, the
   small amber mark on top is that day's skips. A table below lists date,
-  completed count, minutes, skipped count and a total row.
+  completed count, minutes, skipped count and a total row. The window scrolls
+  with the wheel, so everything is reachable without resizing the window.
 - The CLI prints three lines — completed count, focus minutes and skipped count —
   for `today`, `week` (default) or `all`.
 
@@ -218,7 +228,7 @@ go tool mygo generate .     # regenerate locales/catalog_gen.go
 | `main.go` | Entry point, fullscreen overlay, tray, notifications and recording hooks |
 | `settings.go` | Settings window with signal-based form and validation |
 | `stats.go` | Statistics event store, date aggregation and CLI |
-| `stats_ui.go` | Statistics window and bar chart |
+| `stats_ui.go` | Statistics window, scroll container and bar chart |
 | `state.go` | Work/break state machine (injectable clock for tests) |
 | `config.go` | XDG config loading/saving and range checks |
 | `locales/` | Message catalogs and generated typed accessors |
@@ -243,7 +253,8 @@ Pushes to `main` and pull requests targeting `main` automatically run the same
 checks and report status before merge. When porting code from MyGo 0.x, use
 `go tool mygo migrate-ui .` to preview and `go tool mygo migrate-ui -write .` to
 apply mechanical rewrites, then handle signals and drawing APIs by hand. Commit
-messages follow `feat:` / `fix:` / `docs:`. Agent instructions are in `AGENTS.md`.
+messages follow Conventional Commits (`feat:` / `fix:` / `docs:`, etc.), kept small
+and without asking for confirmation each time. Agent instructions are in `AGENTS.md`.
 
 ## License
 

@@ -2,9 +2,9 @@
 
 This file provides guidance to AI coding agents working on this repository.
 `main` is the Go + MyGo implementation; the old C/C++ version is preserved only
-in the `v1.x` tags and Git history. The current release is `2.3.0` on
-MyGo v1.0.0-beta.11. The project is a pomodoro break reminder: describe it by
-what it does, not by the UI toolkit it happens to use.
+in the `v1.x` tags and Git history. The current released version is `2.3.1`;
+development tracks MyGo v1.0.0-beta.16. The project is a pomodoro break
+reminder: describe it by what it does, not by the UI toolkit it happens to use.
 
 ## KISS, as defined by the maintainer
 
@@ -21,6 +21,9 @@ what it does, not by the UI toolkit it happens to use.
 
 - This is a public repository. Preserve commit history; do not rewrite or
   force-push history unless explicitly asked.
+- Commit without asking for confirmation. Keep commits small and focused on a
+  single concern, and use Conventional Commits (`feat:`, `fix:`, `docs:`,
+  `chore:`, `ci:`, `refactor:`, `test:`), with an optional scope where helpful.
 - `README.md` is the default and must stay in Chinese; `README.en.md` is the
   English translation. Keep existing README badges/screenshots untouched.
 - Do not add `CONTRIBUTING.md`. Do not add a separate `LICENSE` file: the
@@ -29,10 +32,11 @@ what it does, not by the UI toolkit it happens to use.
   generated gettext `.mo` files.
 - Do not submit to AUR. Other distributions are not officially packaged;
   users may build from the generic tarball or from source.
-- Releases are built by GitHub Actions from `v*` tags, on `main` only. Current
-  version is `2.3.0`; `mygo.json`, the ebuild filename and the tag must agree.
-  The release workflow also verifies that the tag commit is an ancestor of `main`.
-  Do not install Docker locally or reproduce packaging in containers.
+- Releases are built by GitHub Actions from `v*` tags, on `main` only. The
+  released version is `2.3.1`; `mygo.json`, the ebuild filename and the tag
+  must agree. The release workflow also verifies that the tag commit is an
+  ancestor of `main`. Do not install Docker locally or reproduce packaging in
+  containers.
 - Gentoo support means an in-tree ebuild, not merely a generic tarball.
   Nix packaging is explicitly out of scope: users package it themselves.
 - Arch Linux releases must include a `.pkg.tar.zst` that `pacman -U` can install
@@ -50,6 +54,9 @@ what it does, not by the UI toolkit it happens to use.
   the user explicitly asks.
 - Write comments and documentation for nontrivial code, and run the relevant
   checks after every change.
+- Upgrade MyGo only when v1.0.0 stable ships, or a beta fixes a problem we
+  actually hit. Do not chase every beta; `v2.3.1` is the rollback point. After
+  any upgrade run the full check list below plus a GUI smoke test.
 - This machine is Bedrock Linux. The Gentoo stratum can be used for ebuild
   checks when needed; `strat` may fail in a restricted sandbox because it
   needs `CAP_SYS_CHROOT`, but binaries under
@@ -63,11 +70,11 @@ go vet ./...                        # Go static checks
 go tool mygo vet .                  # MyGo UI lifetime checks
 gofmt -l .                          # formatting check
 go build -o digital-wellbeing .     # executable only
-go tool mygo build -platform linux/amd64   # tarball + deb + rpm + PKGBUILD
+go tool mygo generate .             # regenerate locales/catalog_gen.go after catalog edits
 go tool mygo i18n check .           # validate message catalogs
-go tool mygo generate .             # regenerate locales/catalog_gen.go
 go tool mygo migrate-ui .           # preview 0.x -> 1.0 mechanical rewrites
 go tool mygo migrate-ui -write .    # apply them, then review the diff
+go tool mygo build -platform linux/amd64   # tarball + deb + rpm + PKGBUILD
 ```
 
 `mygo build` writes to `build/linux-<arch>/`. In restricted sandboxes set
@@ -82,9 +89,10 @@ Single Go binary, KISS design:
 
 - **Work phase**: no window. A D-Bus notification fires with 5 minutes left,
   then the fullscreen overlay appears.
-- **Break phase**: fullscreen window with a deadline-based countdown, "Skip
-  Break" button and Esc shortcut. Skipping hides the window; the cycle still
-  finishes the break duration.
+- **Break phase**: fullscreen window with a deadline-based countdown, a "Skip
+  Break" button and a configurable end-break shortcut (`Ctrl+Q` by default,
+  `Esc` or button-only also available). Skipping hides the window; the cycle
+  still finishes the break duration.
 - **Tray**: opens Settings, Statistics or quits. Closing the overlay does not quit.
 - **Single instance**: `RequestSingleInstanceLock` is taken before `App.Run`, so
   duplicate timers cannot start.
@@ -104,11 +112,19 @@ timer or read mutable fields directly in a view.
   the removed fluent style methods.
 - Text/card values are signals or binding functions. `ui.TextInput`, `ui.Switch`
   and `ui.Segmented` take signals, not pointers to plain fields.
-- `ui.Table` takes items, a key function and a cell builder; `ui.ListState` is
-  gone. Sorting and selection are explicit signals.
+- `ui.Table` takes items, a key function, columns and a cell builder;
+  `ui.ListState` is gone. Sorting and selection are explicit signals.
+- `ui.ScrollView().Style(s.Grow(1), ...)` scrolls its children with the wheel;
+  size the root to `s.Width(s.Fill), s.Height(s.Fill)` and give the ScrollView
+  `s.Grow(1)` so content taller than the window is reachable without resizing.
+  Inside a ScrollView, let a Table take its natural height (no `s.Grow`) to avoid
+  nested scroll areas fighting each other.
 - `Element.Draw` does not track signals. Keep an `ui.Element` reference and call
   `Repaint()` from a `ui.Effect` when the painted data changes. Painter text is
   shaped first with `p.ShapeText` and painted with `p.Text`.
+- `ui.Shortcut(mods, key, fn)` fires while its view's window is active. For
+  runtime-configurable keys, register each candidate and check the current
+  config inside `fn` rather than capturing a stale value.
 - `Context.After(d, fn)` runs `fn` once and returns a cancel function; it is not
   a request for another frame. The countdown uses a ticker goroutine that posts
   updates with `RunOnMain`, which still exists in v1.
@@ -116,8 +132,11 @@ timer or read mutable fields directly in a view.
 ### `main.go`
 
 Holds the windows, tray, countdown signal and ticker. `view` binds the countdown
-text to `a.countdown`; the timer goroutine never touches UI state directly:
-`mygo.RunOnMain` wraps `showBreak`, `hideBreak` and `updateCountdown`.
+text to `a.countdown` and the hint to `a.hint`; the timer goroutine never touches
+UI state directly: `mygo.RunOnMain` wraps `showBreak`, `hideBreak` and
+`updateCountdown`. The break shortcuts are registered once and gate on
+`a.currentConfig().EndBreakKey`; `refreshHint` updates the hint signal after a
+settings save so text and behaviour stay in sync.
 
 The timer loop reads a config snapshot at the start of each cycle, so settings
 changes apply from the next work period without locks inside the state machine.
@@ -130,7 +149,8 @@ Owns the settings window and form signals. `parseMinutes` validates input before
 writing config. Reopening the window resets existing signals instead of replacing
 the state struct, so the retained view keeps working. Autostart and language are
 delegated to `mygo.App.SetOpenAtLogin` / `SetLocale`, which persist those choices
-on each platform.
+on each platform; `refreshHint` is called after saving so the break overlay
+reflects both the new shortcut and the new language.
 
 ### `stats.go` and `stats_ui.go`
 
@@ -140,7 +160,9 @@ skips malformed lines, buckets events into local calendar days and prints the
 `stats` CLI summary. `recordEvent` serializes appends because both the timer
 goroutine and the main thread can write.
 
-`stats_ui.go` owns the statistics window. The 14-day bar chart uses the v1
+`stats_ui.go` owns the statistics window. Its root fills the window and wraps all
+content in a `ui.ScrollView` so the 14-day bar chart, the 14-row detail table and
+the total line are all reachable by scrolling. The bar chart uses the v1
 `Element.Draw(func(*ui.Painter, ui.Rect))` API with `Fill` / `ShapeText` / `Text`.
 The day slice lives in a signal; a `ui.Effect` repaints the chart when it changes.
 The window is read-only and refreshes on open.
@@ -154,19 +176,22 @@ context cancellation.
 
 ### `config.go`
 
-Only two fields, at `~/.config/digital-wellbeing/config.json` (respects
+Three fields, at `~/.config/digital-wellbeing/config.json` (respects
 `XDG_CONFIG_HOME`):
 
 ```json
 {
   "workMinutes": 25,
-  "breakMinutes": 5
+  "breakMinutes": 5,
+  "endBreakKey": "ctrl+q"
 }
 ```
 
-Missing, malformed or out-of-range values fall back to defaults. `SaveConfig`
-creates parent directories. Language and autostart are deliberately NOT stored
-here: MyGo already persists them.
+`endBreakKey` is one of `ctrl+q` (default), `esc` or `button` (button only).
+Missing, malformed or out-of-range values fall back to defaults, so older config
+files without `endBreakKey` keep working. `SaveConfig` creates parent directories.
+Language and autostart are deliberately NOT stored here: MyGo already persists
+them.
 
 ### i18n
 
@@ -179,7 +204,8 @@ with `go tool mygo i18n check .`. The CLI selects Chinese from the `zh` prefix o
 
 ### Packaging
 
-- Current version: `2.3.0` (`mygo.json` and the ebuild filename must agree).
+- `mygo.json` and the ebuild filename carry the release version (currently
+  `2.3.1`); they must agree with the `v*` tag.
 - `mygo.json`: app metadata, i18n directory and Linux formats (`deb`, `rpm`,
   `pkgbuild`; the generic tarball is always written by MyGo). Windows are hosted
   with `webview: false`.
