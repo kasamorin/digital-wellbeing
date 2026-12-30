@@ -2,7 +2,7 @@
 //
 // MyGo 把这两项持久化到 XDG 文件，但其 SetOpenAtLogin / SetLocale API
 // 需要主线程事件循环；CLI 在 MyGo 启动前运行，无法调用它们。这里直接读写
-// 同一份文件，格式对齐 MyGo v1.0.0-beta.16，保证 CLI 与 GUI 完全同源：
+// 同一份文件，格式对齐 MyGo v1.0.0-beta.19，保证 CLI 与 GUI 完全同源：
 //   - 自启：$XDG_CONFIG_HOME/autostart/<identifier>.desktop
 //   - 语言：$XDG_CONFIG_HOME/<name>/locale
 package main
