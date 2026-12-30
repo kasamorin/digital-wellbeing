@@ -9,10 +9,11 @@ A lightweight pomodoro-style break reminder that helps you focus and take regula
 breaks, with per-day focus statistics.
 
 > **Note:** This project is entirely developed by AI. The current stable release is
-> **v2.3.2**. The old C/C++ implementation is preserved in the `v1.x` tags and Git history.
-> v2.3.2 brings the CLI to parity with (or beyond) the GUI: all five settings are
-> readable and writable from the command line, and daily statistics can be listed
-> as a table.
+> **v2.3.3**. The old C/C++ implementation is preserved in the `v1.x` tags and Git history.
+> v2.3.3 upgrades MyGo to v1.0.0-beta.19 and moves the sources into
+> `cmd/digital-wellbeing/`. The CLI matches or exceeds the GUI: all five settings
+> are readable and writable from the command line, and daily statistics can be
+> listed as a table.
 
 ## How it works
 
@@ -47,16 +48,16 @@ fails. A feature is welcome only when it helps both sides.
 
 | Arch | Tarball |
 |------|---------|
-| x86_64 | `digital-wellbeing-2.3.2-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.3.2-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.3.3-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.3.3-linux-arm64.tar.gz` |
 
 **`install.sh` is a separate companion asset in the Release, not a file inside the
 tarball.** Download the matching `.tar.gz` and `install.sh` into the same directory:
 
 ```bash
-sha256sum -c digital-wellbeing-2.3.2-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.3.3-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.3.2-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.3.3-linux-amd64.tar.gz
 ```
 
 If `install.sh` and the tarball are in the same directory, plain `sh install.sh`
@@ -68,22 +69,22 @@ Use `sh install.sh --uninstall` to remove it.
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.3.2_amd64.deb
+sudo apt install ./digital-wellbeing_2.3.3_amd64.deb
 ```
 
 ### Fedora / RHEL-like
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.3.2-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.3.3-1.x86_64.rpm
 ```
 
 ### Arch Linux (recommended: install the Release package)
 
-Releases provide `digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst` for direct installation:
+Releases provide `digital-wellbeing-2.3.3-1-x86_64.pkg.tar.zst` for direct installation:
 
 ```bash
-sha256sum -c digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst
+sha256sum -c digital-wellbeing-2.3.3-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.3.3-1-x86_64.pkg.tar.zst
 ```
 
 CI builds it by running `makepkg` on the packaging config inside an
@@ -106,7 +107,7 @@ tarball on aarch64: Arch Linux upstream only ships x86_64 packages.
 
 ### Gentoo
 
-An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.2.ebuild`.
+An ebuild lives at `gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.3.ebuild`.
 Copy it into a local overlay; Portage fetches the vendor tarball from the release:
 
 ```bash

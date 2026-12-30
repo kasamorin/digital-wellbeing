@@ -7,8 +7,9 @@
 
 一个轻量级的番茄工作法休息提醒工具，帮你专注工作、按时休息，并统计每天的专注时长。
 
-> **注意：** 本项目完全由 AI 开发。当前稳定版为 **v2.3.2**。旧 C/C++ 实现保留在 `v1.x` tag 与 Git 历史中。
-> v2.3.2 让 CLI 覆盖 GUI 的全部能力：可读写五项设置并输出 14 天逐日明细，命令行与图形界面功能对等或更强。
+> **注意：** 本项目完全由 AI 开发。当前稳定版为 **v2.3.3**。旧 C/C++ 实现保留在 `v1.x` tag 与 Git 历史中。
+> v2.3.3 将 MyGo 升级到 v1.0.0-beta.19，并把源码整理到 `cmd/digital-wellbeing/`；CLI 与 GUI 功能对等或更强：
+> 可读写五项设置并输出 14 天逐日明细。
 
 ## 工作原理
 
@@ -40,16 +41,16 @@ KISS 有两层含义：开发层保持模块清晰、标准化、易维护；使
 
 | 架构 | 压缩包 |
 |------|--------|
-| x86_64 | `digital-wellbeing-2.3.2-linux-amd64.tar.gz` |
-| aarch64 | `digital-wellbeing-2.3.2-linux-arm64.tar.gz` |
+| x86_64 | `digital-wellbeing-2.3.3-linux-amd64.tar.gz` |
+| aarch64 | `digital-wellbeing-2.3.3-linux-arm64.tar.gz` |
 
 **`install.sh` 是 Release 中单独提供的配套脚本，不在压缩包内部。** 请把对应架构的
 `.tar.gz` 和 `install.sh` 下载到同一目录，然后：
 
 ```bash
-sha256sum -c digital-wellbeing-2.3.2-linux-amd64.tar.gz.sha256
+sha256sum -c digital-wellbeing-2.3.3-linux-amd64.tar.gz.sha256
 sha256sum -c install.sh.sha256
-sh install.sh ./digital-wellbeing-2.3.2-linux-amd64.tar.gz
+sh install.sh ./digital-wellbeing-2.3.3-linux-amd64.tar.gz
 ```
 
 如果 `install.sh` 和压缩包在同一目录，直接 `sh install.sh` 也会自动识别当前机器架构。
@@ -59,22 +60,22 @@ sh install.sh ./digital-wellbeing-2.3.2-linux-amd64.tar.gz
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./digital-wellbeing_2.3.2_amd64.deb
+sudo apt install ./digital-wellbeing_2.3.3_amd64.deb
 ```
 
 ### Fedora / RHEL 系
 
 ```bash
-sudo dnf install ./digital-wellbeing-2.3.2-1.x86_64.rpm
+sudo dnf install ./digital-wellbeing-2.3.3-1.x86_64.rpm
 ```
 
 ### Arch Linux（推荐：直接安装 Release 包）
 
-Release 提供 x86_64 的 `digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst`，可直接安装：
+Release 提供 x86_64 的 `digital-wellbeing-2.3.3-1-x86_64.pkg.tar.zst`，可直接安装：
 
 ```bash
-sha256sum -c digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst.sha256
-sudo pacman -U ./digital-wellbeing-2.3.2-1-x86_64.pkg.tar.zst
+sha256sum -c digital-wellbeing-2.3.3-1-x86_64.pkg.tar.zst.sha256
+sudo pacman -U ./digital-wellbeing-2.3.3-1-x86_64.pkg.tar.zst
 ```
 
 包在 CI 中用 `archlinux:base-devel` 容器对打包配置执行 `makepkg` 得到，
@@ -95,7 +96,7 @@ Arch Linux 官方上游只发布 x86_64 包。
 
 ### Gentoo
 
-仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.2.ebuild`。
+仓库中提供 ebuild：`gentoo/app-misc/digital-wellbeing/digital-wellbeing-2.3.3.ebuild`。
 把它放进本地 overlay，再让 Portage 从 Release 自动获取 vendor tarball：
 
 ```bash

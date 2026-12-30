@@ -2,8 +2,8 @@
 
 This file provides guidance to AI coding agents working on this repository.
 `main` is the Go + MyGo implementation; the old C/C++ version is preserved only
-in the `v1.x` tags and Git history. The current released version is `2.3.2`;
-development tracks MyGo v1.0.0-beta.16. The project is a pomodoro break
+in the `v1.x` tags and Git history. The current released version is `2.3.3`;
+development tracks MyGo v1.0.0-beta.19. The project is a pomodoro break
 reminder: describe it by what it does, not by the UI toolkit it happens to use.
 
 ## KISS, as defined by the maintainer
@@ -36,7 +36,7 @@ reminder: describe it by what it does, not by the UI toolkit it happens to use.
 - Do not submit to AUR. Other distributions are not officially packaged;
   users may build from the generic tarball or from source.
 - Releases are built by GitHub Actions from `v*` tags, on `main` only. The
-  released version is `2.3.2`; `mygo.json`, the ebuild filename and the tag
+  released version is `2.3.3`; `mygo.json`, the ebuild filename and the tag
   must agree. The release workflow also verifies that the tag commit is an
   ancestor of `main`. Do not install Docker locally or reproduce packaging in
   containers.
@@ -58,7 +58,7 @@ reminder: describe it by what it does, not by the UI toolkit it happens to use.
 - Write comments and documentation for nontrivial code, and run the relevant
   checks after every change.
 - Upgrade MyGo only when v1.0.0 stable ships, or a beta fixes a problem we
-  actually hit. Do not chase every beta; `v2.3.2` is the rollback point. After
+  actually hit. Do not chase every beta; `v2.3.3` is the rollback point. After
   any upgrade run the full check list below plus a GUI smoke test.
 - This machine is Bedrock Linux. The Gentoo stratum can be used for ebuild
   checks when needed; `strat` may fail in a restricted sandbox because it
@@ -165,7 +165,7 @@ unknown flags print help and return exit code 2, while `-d/--daemon` and
 `breakMinutes`, `endBreakKey` in `config.json`, plus `openAtLogin` and `language`
 through `platform_settings.go`. It prints stable `key=value` lines for scripts.
 `platform_settings.go` reads/writes the same XDG files as MyGo (`autostart/<identifier>.desktop`
-and `<name>/locale`), formatted to match MyGo v1.0.0-beta.16, because MyGo's
+and `<name>/locale`), formatted to match MyGo v1.0.0-beta.19, because MyGo's
 `SetOpenAtLogin` / `SetLocale` require the main-thread event loop that the CLI
 does not start. Keep these formats in sync when upgrading MyGo. Settings changed
 from the CLI take effect for a running GUI instance on its next launch (durations
@@ -234,7 +234,7 @@ Chinese from the `zh` prefix of `LC_ALL` / `LANG` before MyGo starts.
 ### Packaging
 
 - `mygo.json` and the ebuild filename carry the release version (currently
-  `2.3.2`); they must agree with the `v*` tag.
+  `2.3.3`); they must agree with the `v*` tag.
 - `mygo.json`: `main` and `icon` paths, app metadata, i18n directory and Linux
   formats (`deb`, `rpm`, `pkgbuild`; the generic tarball is always written by
   MyGo). Windows are hosted with `webview: false`.
